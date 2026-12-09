@@ -183,3 +183,35 @@ msgstr ""
 msgctxt "#32046"
 msgid "{} · {:,} bytes"
 msgstr ""
+
+msgctxt "#32047"
+msgid "Export redacted test report"
+msgstr ""
+
+msgctxt "#32048"
+msgid "Redacted report preview"
+msgstr ""
+
+msgctxt "#32049"
+msgid "Save the previewed report as a new text file? No media or library entries will be changed."
+msgstr ""
+
+msgctxt "#32050"
+msgid "Choose a writable local folder or USB drive"
+msgstr ""
+
+msgctxt "#32051"
+msgid "Could not save the report. Choose a writable local folder or USB drive. Direct Kodi network destinations are not supported for export."
+msgstr ""
+
+msgctxt "#32052"
+msgid "Report saved as {} in the folder you selected. Nothing was uploaded."
+msgstr ""
+
+msgctxt "#32053"
+msgid "View match details"
+msgstr ""
+
+msgctxt "#32054"
+msgid "Export redacted report for this match"
+msgstr ""
