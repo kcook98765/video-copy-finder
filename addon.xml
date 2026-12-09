@@ -7,5 +7,11 @@
     <description lang="en_GB">Review movie matches in Kodi and verify identical files in selected local folders or NAS shares. Scans are read-only.</description>
     <platform>all</platform>
     <source>https://github.com/kcook98765/video-copy-finder</source>
+    <assets>
+      <screenshot>resources/screenshots/quick-scan.png</screenshot>
+      <screenshot>resources/screenshots/exact-match.png</screenshot>
+      <screenshot>resources/screenshots/possible-match.png</screenshot>
+      <screenshot>resources/screenshots/redacted-report.png</screenshot>
+    </assets>
   </extension>
 </addon>
