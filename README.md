@@ -1,22 +1,35 @@
 # Video Copy Finder
 
-A planned read-only Kodi Program add-on for reviewing possible duplicate videos on local disks and NAS shares. The first target is Kodi 21 Omega, starting with movies.
+A read-only Kodi Program add-on for reviewing possible duplicate videos on local disks and NAS shares. The first target is Kodi 21 Omega, starting with movies.
 
-Version 1 will only scan and report. It will not delete, rename, move, or modify media files, folders, or Kodi library entries. No cloud service or AI is required to run it.
+This preview only scans and reports. It does not delete, rename, move, or modify media files, folders, or Kodi library entries. No cloud service or AI is required to run it.
 
-See the [first-release scope](docs/read-only-scope.md) and [development issues](https://github.com/kcook98765/video-copy-finder/issues). No installable add-on is available yet.
+See the [first-release scope](docs/read-only-scope.md) and [development issues](https://github.com/kcook98765/video-copy-finder/issues). This is an unreleased test build.
 
 ## How the report will match videos
 
-These are the planned report labels. This draft describes the first release; it does not imply that a scan mode is available yet.
+Quick Scan reports metadata-based candidates. Full Scan independently checks the actual file bytes; the two reports answer different questions.
 
 | Result | How it is found | What it means |
 | --- | --- | --- |
-| **Same library path** | Two Kodi library rows reference the exact same path. | This can be a duplicate library entry, but is not evidence of two stored files. Different-looking paths may still point to the same underlying file. |
+| **Same library path** | Two Kodi library rows reference the exact same path. | This can be a duplicate library entry, but is not evidence of two stored files. Different-looking paths may still point to the same underlying file. Display paths hide URL credentials; matching still uses the underlying path value. |
 | **Same movie ID** | Entries on different paths share a typed IMDb or TMDb ID and have no conflicting known IDs in the group. | Kodi identifies them as the same title; they may be different encodes, languages, cuts, or editions. |
 | **Title and year hint** | Entries on different paths share a title after case and whitespace normalization and the same known year, without conflicting known IDs. | A lead to review, not proof. Similar titles, missing years, and conflicting IDs are not enough to confirm a match. |
 | **Verified identical bytes** | In Full Scan, files with matching sizes have all their bytes read and produce the same SHA-256 hash. | The files match byte for byte. This does not imply their folders, external subtitles, or artwork match, or that removing one path would free space. |
 
-**Quick Scan** looks at movies indexed by Kodi. **Full Scan** is meant to inspect local or NAS folders you select, including video files Kodi hasn't indexed. It only hashes viable candidates. Inaccessible sources, files that change during verification, and cancelled scans are reported separately. An incomplete scan is not evidence that a source has no duplicates.
+**Quick Scan** looks at movies indexed by Kodi. **Full Scan** inspects local or NAS folders you select, including video files Kodi hasn't indexed. It only hashes viable candidates. Inaccessible sources, files that change during verification, and cancelled scans are reported separately. An incomplete scan is not evidence that a source has no duplicates.
 
 No scan changes your media, folders, or Kodi library. Delete, rename, and move are out of scope for this release.
+
+## Try the preview on Kodi 21 Omega
+
+1. Build with `python3 scripts/build_zip.py`, or use the test ZIP if supplied. Install it from Kodi’s **Install from zip file** screen.
+2. Open **Program add-ons → Video Copy Finder**. Choose **Quick Scan** for your indexed movie library. Choose a match category and a group to compare titles, paths, resolution, runtime, and watched status when Kodi provides them.
+3. For **Full Scan**, choose one or more folders, then review and confirm the selected paths. The add-on enumerates those folders, groups accessible video files by size, and reads the whole file only for equal-size candidates. Open a group to view verified paths and the SHA-256, or open the overview to see any warnings.
+
+## Preview limits
+
+- Quick Scan uses rows returned by Kodi for indexed movies. It is not a complete inventory of hidden alternate editions or extras. Full Scan reads only selected folders and recognizes common video file extensions.
+- Full Scan reports complete, partial, or cancelled results. An empty network directory may be reported as unavailable because the filesystem API cannot always distinguish the two. Local symbolic links are skipped. The scan is bounded to 100,000 queued entries and 40 levels of subfolders.
+- Hashes establish the bytes read, not storage consumption, file ownership, or whether titles are safe to remove. No automatic scanning or background service is installed. Preview reports are displayed in Kodi, not exported.
+- Local folders and the Omega UI are the first qualification targets. SMB behavior is covered by an adapter test; real SMB/NFS shares, Windows and Shield are not yet qualified.

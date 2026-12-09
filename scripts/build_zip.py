@@ -1,0 +1,29 @@
+"""Build a deterministic install ZIP from the explicit runtime manifest."""
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = ("addon.xml", "default.py", "matcher.py", "quick_scan.py", "full_scan.py",
+         "kodi_io.py", "paths.py", "resources/language/resource.language.en_gb/strings.po")
+
+
+def main():
+    addon = ET.parse(ROOT / "addon.xml").getroot()
+    addon_id = addon.attrib["id"]
+    assert addon_id == "script.videocopyfinder"
+    out = Path(sys.argv[1]) if len(sys.argv) == 2 else Path(f'{addon_id}-{addon.attrib["version"]}.zip')
+    with ZipFile(out, "x") as bundle:
+        for rel in sorted(FILES):
+            src = ROOT / rel
+            if not src.is_file() or src.is_symlink():
+                raise ValueError(f"Missing or unsafe runtime entry: {rel}")
+            z = ZipInfo(f"{addon_id}/{rel}", date_time=(1980, 1, 1, 0, 0, 0))
+            z.external_attr = 0o100644 << 16
+            bundle.writestr(z, src.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+    print(out)
+
+
+if __name__ == "__main__":
+    main()

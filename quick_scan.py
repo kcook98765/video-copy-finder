@@ -1,0 +1,52 @@
+"""Convert paginated, read-only Kodi movie metadata to matcher records."""
+from hashlib import sha256
+
+from paths import display_path
+
+FIELDS = ("file", "title", "year", "uniqueid", "playcount", "runtime", "streamdetails")
+DETAILS = ("title", "year", "uniqueid", "playcount", "runtime", "streamdetails")
+
+
+def read_movies(rpc, cancelled=lambda: False, page_size=250):
+    if not isinstance(page_size, int) or not 1 <= page_size <= 1000:
+        raise ValueError("invalid page size")
+    offset = 0
+    total = None
+    movies = []
+    seen = set()
+    while True:
+        if cancelled():
+            raise InterruptedError
+        r = rpc("VideoLibrary.GetMovies", {"properties": list(FIELDS),
+                                            "limits": {"start": offset, "end": offset+page_size}})
+        if cancelled():
+            raise InterruptedError
+        limits = r.get("limits")
+        rows = r.get("movies", [])
+        if not isinstance(limits, dict) or not isinstance(rows, list):
+            raise RuntimeError("missing movie results")
+        start, end, count = (limits.get(k) for k in ("start", "end", "total"))
+        if (any(type(x) is not int for x in (start,end,count))
+                or start != offset or not start <= end <= count
+                or len(rows) != end-start or (end == offset and offset < count)
+                or (total is not None and count != total)):
+            raise RuntimeError("library changed or returned inconsistent pages")
+        total = count
+        for row in rows:
+            if not isinstance(row, dict):
+                raise RuntimeError("invalid movie row")
+            movie_id = row.get("movieid")
+            if type(movie_id) is not int or movie_id in seen:
+                raise RuntimeError("duplicate or invalid library ID")
+            seen.add(movie_id)
+            path = row.get("file")
+            # The exact internal key and redacted display path are deliberately separate.
+            safe_name = display_path(path)
+            key = sha256(path.encode("utf-8", "surrogatepass")).hexdigest() if isinstance(path,str) and path else ""
+            core = {k: row[k] for k in DETAILS if k in row}
+            core.update(id=movie_id,path=key,display_path=safe_name)
+            core.setdefault("title","")
+            movies.append(core)
+        if end == count:
+            return movies
+        offset = end
