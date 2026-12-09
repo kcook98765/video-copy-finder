@@ -22,11 +22,13 @@ Quick Scan reports metadata-based candidates. Full Scan checks actual file bytes
 
 No scan changes your media, folders, or Kodi library. Delete, rename, and move are out of scope for this release.
 
-## Try the preview on Kodi 21 Omega
+## Install from GitHub main (Kodi 21 Omega)
 
-1. Build with `python3 scripts/build_zip.py`, or use the test ZIP if supplied. Install it from Kodi’s **Install from zip file** screen.
-2. Open **Program add-ons → Video Copy Finder**. Choose **Quick Scan** for your indexed movie library. Choose a match category and a group to compare titles, paths, resolution, runtime, and watched status when Kodi provides them.
-3. For **Full Scan**, choose one or more folders, then review and confirm the selected paths. The add-on enumerates those folders, groups accessible video files by size, and reads the whole file only for equal-size candidates. Open a group to view verified paths and the SHA-256, choose **Possible matches** to review filename-only clues, or open the overview to see any warnings.
+1. On this repository, choose **Code → Download ZIP**, or use [Download ZIP from main](https://github.com/kcook98765/video-copy-finder/archive/refs/heads/main.zip). Save `video-copy-finder-main.zip` somewhere Kodi can read it. Leave the ZIP intact.
+2. In Kodi, go to **Add-ons → Install from zip file** and select the saved ZIP. If prompted, enable **Unknown sources** only if you’re comfortable installing from this repository.
+3. Open **Program add-ons → Video Copy Finder**. Start with **Quick Scan** for indexed movies or **Full Scan** for a small set of folders.
+
+The main ZIP is a manual install of the current development branch; downloading it again does not subscribe Kodi to updates. For a fixed version, use the named install ZIP under [GitHub Releases](https://github.com/kcook98765/video-copy-finder/releases) when available, not the automatic source archive attached to an older release.
 
 ## Preview limits
 

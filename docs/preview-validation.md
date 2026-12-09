@@ -13,3 +13,10 @@ Candidate ZIP SHA-256: `4f8587e258abb3c6133f7e6f9bc8af9d8b28ee2b094b2de99537a462
 - 32 automated tests passed. Filename cases cover old/new transfers, inconsistent years, missing years, sequels, episodes, known versus unknown technical tags, exact-only duplicate suppression, and alternate cuts.
 - Disposable native Omega 21.3 launched the exact ZIP extracted to a fresh test profile. The empty-library Quick Scan completed. Full Scan found one exact-byte pair, excluded an unrelated file of the same size, and showed an AVI/MKV pair separately as a filename-only possibility. All five synthetic files retained their hashes and modification times.
 - Not yet verified: Kodi's actual **Install from zip file** dialog, populated native Quick Scan, live SMB/NFS, Windows, and Shield. No production media was accessed.
+
+# 0.1.2 preview qualification
+
+- 38 automated tests passed. Export tests cover credential/path/title/hash exclusion, selected versus summary content, exclusive creation, existing symlinks, and unsupported destinations.
+- MS-A2 disposable Kodi 21.3: cancelling the Quick Scan summary export wrote nothing. Saving a selected filename hint produced one report whose text matched the redacted preview; media hashes and timestamps were unchanged.
+- Claw disposable Kodi 21.3: with a fresh profile and no preinstalled add-on, **Install from zip file** accepted GitHub's actual main archive. Kodi installed it under the canonical add-on ID, reported version 0.1.2, and all 10 installed runtime files matched the archive. This verifies the manual main ZIP installation path.
+- Live NAS scan and other device qualification are still pending. Export destinations must be local, USB, or mounted filesystems; direct Kodi SMB/NFS paths are not export targets.
