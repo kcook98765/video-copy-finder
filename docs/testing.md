@@ -2,7 +2,7 @@
 
 This is a read-only Kodi 21 Omega preview. It does not move, rename, resize, delete, or change any Kodi library entries. It has no background service.
 
-1. Download **script.videocopyfinder-0.1.2.zip** from the 0.1.2 GitHub prerelease or from the copy supplied by the maintainer. In Kodi choose **Install from zip file**, then open **Program add-ons → Video Copy Finder**. Do not use GitHub's automatic source archives as the install package.
+1. [Download the main ZIP](https://github.com/kcook98765/video-copy-finder/archive/refs/heads/main.zip), or use **Code → Download ZIP** on the GitHub repository. Install `video-copy-finder-main.zip` through **Install from zip file** without extracting it. Open **Program add-ons → Video Copy Finder**. This is a manual preview install, not an update feed.
 2. Start with a small local folder or a small share you can already read from Kodi. Try **Quick Scan** for indexed movies. Try **Full Scan** on two small folders if you want to find files across sources.
 3. Review **Verified identical bytes** and **Possible matches** separately. A useful test is a byte-for-byte copy in another folder, plus an older AVI and newer MKV with similar title/year names but different contents. The former should be verified; the latter should only be a hint. Intentional editions may also be listed as hints.
 4. Report your Kodi version and platform, local/SMB/NFS source type, scan mode, roughly how many files were scanned, and what you expected versus what appeared. For a false match or missed pair, include anonymized example filenames and the label shown. Do not include login details, private paths, or an unredacted Kodi log. [Open a test report](https://github.com/kcook98765/video-copy-finder/issues/new?template=preview-test.md).
