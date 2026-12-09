@@ -22,6 +22,14 @@ Quick Scan reports metadata-based candidates. Full Scan checks actual file bytes
 
 No scan changes your media, folders, or Kodi library. Delete, rename, and move are out of scope for this release.
 
+## Install from GitHub main (Kodi 21 Omega)
+
+1. On this repository, choose **Code → Download ZIP**, or use [Download ZIP from main](https://github.com/kcook98765/video-copy-finder/archive/refs/heads/main.zip). Save `video-copy-finder-main.zip` somewhere Kodi can read it. Leave the ZIP intact.
+2. In Kodi, go to **Add-ons → Install from zip file** and select the saved ZIP. If prompted, enable **Unknown sources** only if you’re comfortable installing from this repository.
+3. Open **Program add-ons → Video Copy Finder**. Start with **Quick Scan** for indexed movies or **Full Scan** for a small set of folders.
+
+The main ZIP is a manual install of the current development branch; downloading it again does not subscribe Kodi to updates. For a fixed version, use the named install ZIP under [GitHub Releases](https://github.com/kcook98765/video-copy-finder/releases) when available, not the automatic source archive attached to an older release.
+
 ## What the scans look like
 
 These screenshots were captured in Kodi 21.3 Omega using five fictional movies. There is no separate settings page: choose the scan mode when you launch the add-on. For Full Scan, pick one or more folders and confirm before file hashing starts.
@@ -39,14 +47,6 @@ These screenshots were captured in Kodi 21.3 Omega using five fictional movies. 
 ![Verified identical bytes report with the shared SHA-256 hash and the two synthetic paths](resources/screenshots/exact-match.png)
 
 ![Possible filename match showing an AVI and an MKV, explicitly not a byte match](resources/screenshots/possible-match.png)
-
-## Install from GitHub main (Kodi 21 Omega)
-
-1. On this repository, choose **Code → Download ZIP**, or use [Download ZIP from main](https://github.com/kcook98765/video-copy-finder/archive/refs/heads/main.zip). Save `video-copy-finder-main.zip` somewhere Kodi can read it. Leave the ZIP intact.
-2. In Kodi, go to **Add-ons → Install from zip file** and select the saved ZIP. If prompted, enable **Unknown sources** only if you’re comfortable installing from this repository.
-3. Open **Program add-ons → Video Copy Finder**. Start with **Quick Scan** for indexed movies or **Full Scan** for a small set of folders.
-
-The main ZIP is a manual install of the current development branch; downloading it again does not subscribe Kodi to updates. For a fixed version, use the named install ZIP under [GitHub Releases](https://github.com/kcook98765/video-copy-finder/releases) when available, not the automatic source archive attached to an older release.
 
 ## Preview limits
 
