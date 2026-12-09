@@ -33,3 +33,5 @@ No scan changes your media, folders, or Kodi library. Delete, rename, and move a
 - Full Scan reports complete, partial, or cancelled results. An empty network directory may be reported as unavailable because the filesystem API cannot always distinguish the two. Local symbolic links are skipped. The scan is bounded to 100,000 queued entries and 40 levels of subfolders.
 - Hashes establish the bytes read, not storage consumption, file ownership, or whether titles are safe to remove. No automatic scanning or background service is installed. Preview reports are displayed in Kodi, not exported.
 - Local folders and the Omega UI are the first qualification targets. SMB behavior is covered by an adapter test; real SMB/NFS shares, Windows and Shield are not yet qualified.
+
+See [real-library test scenarios](docs/real-library-cases.md) for cross-folder copies, older transfers, distinct artwork, and known limits.

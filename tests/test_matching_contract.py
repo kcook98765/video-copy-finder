@@ -67,3 +67,12 @@ class MatchingContract(unittest.TestCase):
         self.assertEqual(len(result['same_title_id']), 5000)
         self.assertEqual(result['same_path'], [])
         self.assertEqual(result['title_year_hint'], [])
+
+    def test_same_folder_old_and_new_transfers_ignore_poster(self):
+        old = movie(1,"Classics/Old tape.avi","Original Title",tmdb="50")
+        new = movie(2,"Classics/New transfer.mkv","Remastered Title",tmdb="50")
+        old["art"] = {"poster": "archive-cover.jpg"}
+        new["art"] = {"poster": "restored-cover.jpg"}
+        result = classify([old,new])
+        self.assertEqual(result["same_title_id"],[(1,2)])
+        self.assertEqual(result["same_path"],[])

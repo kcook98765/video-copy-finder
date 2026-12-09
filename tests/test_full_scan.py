@@ -108,3 +108,24 @@ class FullScan(unittest.TestCase):
         self.assertEqual(r["state"],"cancelled")
         self.assertEqual(r["warning_count"],0)
         self.assertEqual(r["groups"],[])
+
+    def test_copies_across_genres_ignore_artwork_and_renamed_extension(self):
+        with patch.dict("sys.modules", {"xbmcvfs":SimpleNamespace()}):
+            import sys
+            sys.modules.pop("kodi_io",None)
+            mod=importlib.import_module("kodi_io")
+            with TemporaryDirectory() as d:
+                root=Path(d)
+                a=root/"Action"; b=root/"Classics"
+                a.mkdir(); b.mkdir()
+                (a/"Unsorted title.avi").write_bytes(b"video")
+                (b/"Better title.mkv").write_bytes(b"video")
+                (b/"Other movie.avi").write_bytes(b"other")
+                (a/"poster.jpg").write_bytes(b"video")
+                (b/"poster.jpg").write_bytes(b"cover")
+                r=scan_files([str(root)],mod.KodiIO())
+                self.assertEqual(r["state"],"complete")
+                self.assertEqual((r["found"],r["hashed"],len(r["groups"])),(3,3,1))
+                self.assertEqual(set(r["groups"][0]["paths"]),
+                                 {str(a/"Unsorted title.avi"),str(b/"Better title.mkv")})
+            sys.modules.pop("kodi_io",None)
