@@ -32,7 +32,13 @@ No scan changes your media, folders, or Kodi library. Delete, rename, and move a
 
 - Quick Scan uses rows returned by Kodi for indexed movies. It is not a complete inventory of hidden alternate editions or extras. Full Scan reads only selected folders and recognizes common video file extensions.
 - Full Scan reports complete, partial, or cancelled results. An empty network directory may be reported as unavailable because the filesystem API cannot always distinguish the two. Local symbolic links are skipped. The scan is bounded to 100,000 queued entries and 40 levels of subfolders.
-- Hashes establish the bytes read, not storage consumption, file ownership, or whether titles are safe to remove. No automatic scanning or background service is installed. Preview reports are displayed in Kodi, not exported.
+- Hashes establish the bytes read, not storage consumption, file ownership, or whether titles are safe to remove. No automatic scanning or background service is installed. Report export is optional and only writes a new text file after you approve it.
 - Local folders and the Omega UI are the first qualification targets. SMB behavior is covered by an adapter test; real SMB/NFS shares, Windows and Shield are not yet qualified.
 
 See [real-library test scenarios](docs/real-library-cases.md) for cross-folder copies, older transfers, distinct artwork, and known limits.
+
+## Export a redacted test report
+
+Choose **Export redacted test report** from the scan results for a summary, or open a group and choose **Export redacted report for this match**. Read the preview, confirm saving, then choose a writable local folder, USB drive, or mounted filesystem path. The add-on creates a new .txt file and never replaces an existing file. Direct Kodi SMB/NFS export paths are not supported; save locally and copy the file with Kodi's File Manager if needed.
+
+The text contains scan counts, known warning categories, source types, and optionally the selected group's match reason and count. A NAS mounted by the OS may be reported as Local. It does not contain media filenames, titles, paths, hostnames, account details, IDs, hashes, or raw logs. Nothing is uploaded. Share the file manually if it helps, and add anonymized examples to the issue if needed.

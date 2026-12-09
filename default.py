@@ -4,12 +4,14 @@ import json
 import xbmc
 import xbmcaddon
 import xbmcgui
+import xbmcvfs
 
 from full_scan import scan_files
 from kodi_io import KodiIO
 from matcher import classify
 from paths import display_path
 from quick_scan import read_movies
+from report_export import make_report, save_report, source_type
 
 ADDON = xbmcaddon.Addon()
 D = xbmcgui.Dialog()
@@ -45,6 +47,37 @@ def movie_detail(m):
                             plain(display_path(m.get("display_path", m.get("path")))))
 
 
+def export_report(mode, data, sources, match=None, entries=0):
+    report = make_report(mode, data, sources=sources,
+                         versions=(ADDON.getAddonInfo("version"), xbmc.getInfoLabel("System.BuildVersion")),
+                         match=match, entries=entries)
+    D.textviewer(tr(32048), report, usemono=False)
+    if not D.yesno(tr(32047), tr(32049)):
+        return
+    folder = D.browseSingle(0, tr(32050), "files")
+    if not folder:
+        return
+    if folder.startswith("special://"):
+        folder = xbmcvfs.translatePath(folder)
+    try:
+        name = save_report(folder, report)
+    except OSError:
+        D.ok(tr(32047), tr(32051))
+        return
+    D.ok(tr(32047), tr(32052).format(name))
+
+
+def show_match(title, details, mode, data, sources, match, entries):
+    while True:
+        action = D.select(title, [tr(32053), tr(32054)])
+        if action < 0:
+            return
+        if action == 0:
+            D.textviewer(title, details, usemono=False)
+        else:
+            export_report(mode, data, sources, match, entries)
+
+
 def quick():
     progress = xbmcgui.DialogProgress()
     progress.create(tr(32001), tr(32005))
@@ -66,14 +99,22 @@ def quick():
             progress.close()
     index = {m["id"]: m for m in movies}
     categories = [("same_path", 32009), ("same_title_id", 32010), ("title_year_hint", 32011)]
+    sources = {m.get("source_type", "other") for m in movies}
+    export_data = {"state": "complete", "movies": len(movies),
+                   **{key: len(report[key]) for key,n in categories}}
     if not any(report.values()):
-        D.ok(tr(32001), tr(32012).format(len(movies)))
+        action = D.select(tr(32012).format(len(movies)), [tr(32047)])
+        if action == 0:
+            export_report("quick", export_data, sources)
         return
     while True:
-        labels = [f"{tr(n)} ({len(report[key])})" for key,n in categories]
+        labels = [f"{tr(n)} ({len(report[key])})" for key,n in categories] + [tr(32047)]
         mode = D.select(tr(32013).format(len(movies)), labels)
         if mode < 0:
             return
+        if mode == len(categories):
+            export_report("quick", export_data, sources)
+            continue
         key, n = categories[mode]
         groups = report[key]
         if not groups:
@@ -83,7 +124,9 @@ def quick():
                                      for ids in groups])
             if group < 0:
                 break
-            D.textviewer(tr(n), "\n\n".join(movie_detail(index[i]) for i in groups[group]), usemono=False)
+            ids = groups[group]
+            show_match(tr(n), "\n\n".join(movie_detail(index[i]) for i in ids),
+                       "quick", export_data, sources, key, len(ids))
 
 
 def full():
@@ -123,6 +166,11 @@ def full():
                "unreadable_file":32035,"changed_file":32036,"changed_or_incomplete":32037,"read_failed":32038}
     possible = result["possible"]
     options.append(tr(32039).format(len(possible)))
+    options.append(tr(32047))
+    sources = {source_type(root) for root in roots}
+    export_data = {k: result[k] for k in ("state", "found", "hashed", "warning_count")}
+    export_data.update(exact=len(groups), possible=len(possible),
+                       warning_codes=[reason for _,reason in result["warnings"]])
     while True:
         i = D.select(summary, options)
         if i < 0:
@@ -133,14 +181,16 @@ def full():
                 warnings += "\n" + tr(32031)
             D.textviewer(tr(32027), summary + "\n\n" + warnings, usemono=False)
         elif i == len(groups) + 1:
-            possible_report(possible)
+            possible_report(possible, export_data, sources)
+        elif i == len(groups) + 2:
+            export_report("full", export_data, sources)
         else:
             g = groups[i-1]
-            D.textviewer(tr(32003), f'SHA-256: {g["sha256"]}\n\n' +
-                         "\n".join(plain(path) for path in g["paths"]), usemono=False)
+            details = f'SHA-256: {g["sha256"]}\n\n' + "\n".join(plain(path) for path in g["paths"])
+            show_match(tr(32003), details, "full", export_data, sources, "exact", len(g["paths"]))
 
 
-def possible_report(groups):
+def possible_report(groups, export_data, sources):
     if not groups:
         D.ok(tr(32040), tr(32044))
         return
@@ -155,7 +205,8 @@ def possible_report(groups):
         reason = tr(32042 if g["year"] else 32043)
         details = "\n".join(
             tr(32046).format(plain(path), size) for path, size in g["files"])
-        D.textviewer(tr(32040), reason + "\n\n" + details, usemono=False)
+        show_match(tr(32040), reason + "\n\n" + details, "full", export_data, sources,
+                   "filename_year" if g["year"] else "filename_no_year", len(g["files"]))
 
 
 def main():
