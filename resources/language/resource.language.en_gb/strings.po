@@ -152,3 +152,34 @@ msgctxt "#32038"
 msgid "Read failed"
 msgstr ""
 
+msgctxt "#32039"
+msgid "Possible matches ({})"
+msgstr ""
+
+msgctxt "#32040"
+msgid "Possible matches · filenames only"
+msgstr ""
+
+msgctxt "#32041"
+msgid "{} ({}) · {} paths"
+msgstr ""
+
+msgctxt "#32042"
+msgid "The filenames suggest the same title and year. This is not a byte match or a quality recommendation."
+msgstr ""
+
+msgctxt "#32043"
+msgid "The filenames suggest the same title. A release year is missing. Treat this as a weak hint, not a confirmed duplicate."
+msgstr ""
+
+msgctxt "#32044"
+msgid "No conservative filename matches found in the scanned folders."
+msgstr ""
+
+msgctxt "#32045"
+msgid "year uncertain"
+msgstr ""
+
+msgctxt "#32046"
+msgid "{} · {:,} bytes"
+msgstr ""

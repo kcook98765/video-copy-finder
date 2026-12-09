@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ("addon.xml", "default.py", "matcher.py", "quick_scan.py", "full_scan.py",
-         "kodi_io.py", "paths.py", "resources/language/resource.language.en_gb/strings.po")
+         "kodi_io.py", "paths.py", "filename_hints.py", "resources/language/resource.language.en_gb/strings.po")
 
 
 def main():

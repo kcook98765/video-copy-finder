@@ -4,6 +4,7 @@ from hashlib import sha256
 from pathlib import PurePosixPath
 
 from paths import display_path
+from filename_hints import find_hints
 
 VIDEO = frozenset({".mkv", ".mp4", ".m4v", ".avi", ".mov", ".ts", ".m2ts",
                    ".webm", ".mpeg", ".mpg", ".wmv", ".vob", ".flv", ".ogv"})
@@ -18,6 +19,7 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
     """
     sizes = defaultdict(list)
     groups = []
+    entries = []
     warnings = []
     warning_count = 0
     seen = set()
@@ -74,6 +76,7 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                 warn(path, "unreadable_file")
                 continue
             sizes[sig[0]].append((path, sig))
+            entries.append((display_path(path), sig[0]))
 
         candidates = sum(len(b) for b in sizes.values() if len(b) > 1)
         for size, bucket in sorted(sizes.items()):
@@ -120,5 +123,6 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
     if outcome == "complete" and warning_count:
         outcome = "partial"
     groups.sort(key=lambda g: (-g["size"], g["paths"]))
-    return {"state": outcome, "groups": groups, "found": found, "hashed": hashed,
+    return {"state": outcome, "groups": groups,
+            "possible": find_hints(entries, groups), "found": found, "hashed": hashed,
             "read_bytes": read_bytes, "warning_count": warning_count, "warnings": warnings}

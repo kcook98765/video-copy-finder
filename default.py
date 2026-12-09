@@ -121,6 +121,8 @@ def full():
                                   g["size"]) for g in groups]
     reasons = {"entry_limit":32032,"depth_limit":32033,"unavailable_folder":32034,
                "unreadable_file":32035,"changed_file":32036,"changed_or_incomplete":32037,"read_failed":32038}
+    possible = result["possible"]
+    options.append(tr(32039).format(len(possible)))
     while True:
         i = D.select(summary, options)
         if i < 0:
@@ -130,10 +132,30 @@ def full():
             if result["warning_count"] > len(result["warnings"]):
                 warnings += "\n" + tr(32031)
             D.textviewer(tr(32027), summary + "\n\n" + warnings, usemono=False)
+        elif i == len(groups) + 1:
+            possible_report(possible)
         else:
             g = groups[i-1]
             D.textviewer(tr(32003), f'SHA-256: {g["sha256"]}\n\n' +
                          "\n".join(plain(path) for path in g["paths"]), usemono=False)
+
+
+def possible_report(groups):
+    if not groups:
+        D.ok(tr(32040), tr(32044))
+        return
+    def item(g):
+        year = str(g["year"]) if g["year"] else tr(32045)
+        return tr(32041).format(plain(g["title"]), year, len(g["files"]))
+    while True:
+        selected = D.select(tr(32040), [item(g) for g in groups])
+        if selected < 0:
+            return
+        g = groups[selected]
+        reason = tr(32042 if g["year"] else 32043)
+        details = "\n".join(
+            tr(32046).format(plain(path), size) for path, size in g["files"])
+        D.textviewer(tr(32040), reason + "\n\n" + details, usemono=False)
 
 
 def main():
