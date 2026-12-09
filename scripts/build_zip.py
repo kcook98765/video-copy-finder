@@ -13,9 +13,18 @@ def main():
     addon = ET.parse(ROOT / "addon.xml").getroot()
     addon_id = addon.attrib["id"]
     assert addon_id == "script.videocopyfinder"
+    screenshots = tuple(node.text for node in
+                        addon.findall("./extension[@point='xbmc.addon.metadata']/assets/screenshot"))
+    if len(set(screenshots)) != len(screenshots) or any(
+        not rel or not rel.startswith("resources/screenshots/") or
+        Path(rel).parts != ("resources", "screenshots", Path(rel).name) or
+        Path(rel).suffix.lower() not in {".jpg", ".png"}
+        for rel in screenshots
+    ):
+        raise ValueError("Invalid screenshot paths in addon.xml")
     out = Path(sys.argv[1]) if len(sys.argv) == 2 else Path(f'{addon_id}-{addon.attrib["version"]}.zip')
     with ZipFile(out, "x") as bundle:
-        for rel in sorted(FILES):
+        for rel in sorted(FILES + screenshots):
             src = ROOT / rel
             if not src.is_file() or src.is_symlink():
                 raise ValueError(f"Missing or unsafe runtime entry: {rel}")

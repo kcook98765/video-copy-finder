@@ -22,6 +22,24 @@ Quick Scan reports metadata-based candidates. Full Scan checks actual file bytes
 
 No scan changes your media, folders, or Kodi library. Delete, rename, and move are out of scope for this release.
 
+## What the scans look like
+
+These screenshots were captured in Kodi 21.3 Omega using five fictional movies. There is no separate settings page: choose the scan mode when you launch the add-on. For Full Scan, pick one or more folders and confirm before file hashing starts.
+
+![Video Copy Finder menu offering Quick Scan and Full Scan](docs/screenshots/scan-choices.png)
+
+**Quick Scan:** Kodi reports one group with a shared movie ID and one title-and-year hint. Neither result proves the files are identical.
+
+![Quick Scan results for five movies, with one shared movie-ID group and one title-and-year group](resources/screenshots/quick-scan.png)
+
+**Full Scan:** Two copies of *Harbor Signal* on different paths match byte for byte. The older AVI and newer MKV of *The Long Road* are only a filename hint. Open a match to see why it was reported.
+
+![Full Scan overview showing a confirmed copy group and a separate possible matches category](docs/screenshots/full-scan.png)
+
+![Verified identical bytes report with the shared SHA-256 hash and the two synthetic paths](resources/screenshots/exact-match.png)
+
+![Possible filename match showing an AVI and an MKV, explicitly not a byte match](resources/screenshots/possible-match.png)
+
 ## Install from GitHub main (Kodi 21 Omega)
 
 1. On this repository, choose **Code → Download ZIP**, or use [Download ZIP from main](https://github.com/kcook98765/video-copy-finder/archive/refs/heads/main.zip). Save `video-copy-finder-main.zip` somewhere Kodi can read it. Leave the ZIP intact.
@@ -44,3 +62,5 @@ See [real-library test scenarios](docs/real-library-cases.md) for cross-folder c
 Choose **Export redacted test report** from the scan results for a summary, or open a group and choose **Export redacted report for this match**. Read the preview, confirm saving, then choose a writable local folder, USB drive, or mounted filesystem path. The add-on creates a new .txt file and never replaces an existing file. Direct Kodi SMB/NFS export paths are not supported; save locally and copy the file with Kodi's File Manager if needed.
 
 The text contains scan counts, known warning categories, source types, and optionally the selected group's match reason and count. A NAS mounted by the OS may be reported as Local. It does not contain media filenames, titles, paths, hostnames, account details, IDs, hashes, or raw logs. Nothing is uploaded. Share the file manually if it helps, and add anonymized examples to the issue if needed.
+
+![Redacted report preview with counts, the match reason, and anonymous File 1 and File 2 labels](resources/screenshots/redacted-report.png)
