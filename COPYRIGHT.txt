@@ -1,0 +1,14 @@
+Video Copy Finder
+Copyright (C) 2026 Kyle Cook
+
+The original Video Copy Finder source is free software: you can redistribute
+it and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 2 of the License,
+or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See LICENSE.txt for the GNU General Public License.
+
+Screenshots show Kodi and its Estuary interface with synthetic library data.
+Kodi is a separate project. This add-on is not affiliated with Team Kodi.
