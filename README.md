@@ -30,9 +30,18 @@ No scan changes your media, folders, or Kodi library. Delete, rename, and move a
 
 The main ZIP is a manual install of the current development branch; downloading it again does not subscribe Kodi to updates. For a fixed version, use the named install ZIP under [GitHub Releases](https://github.com/kcook98765/video-copy-finder/releases) when available, not the automatic source archive attached to an older release.
 
+## Select folders and review results
+
+For **Full Scan**, choose **Browse Kodi video sources** or **Browse drives and network locations**. Pick a starting location, then open subfolders in the add-on's folder list. Choose **Scan this folder** only when the displayed path is the one you want. You can add another folder before confirming. To compare two copies filed under different genres without scanning the whole drive, add those two genre folders.
+
+In results, use **Up/Down** to move between groups, **OK** to open a group, **Right** to reach the report buttons, and **Left** to return to the list. **Back** returns to the previous level without rescanning. Large groups-of-results lists are paged; exports include all matches, not just the current page.
+
+- **Export private report with paths** saves the current scan's match groups and paths as a local JSON file. It also records available sizes, the scan status, and reported warnings. URL credentials and query strings are removed, but real filenames and NAS names may remain. Keep this file private.
+- **Export redacted test report** is the previewable text summary for sharing. Neither export uploads anything or modifies your library.
+
 ## What the scans look like
 
-These screenshots were captured in Kodi 21.3 Omega using five fictional movies. There is no separate settings page: choose the scan mode when you launch the add-on. For Full Scan, pick one or more folders and confirm before file hashing starts.
+These screenshots use fictional data in Kodi 21.3 Omega. The full-scan overview shows the new 0.1.3 results browser; the other screenshots show the scan chooser and detailed reports. There is no separate settings page: choose the scan mode when you launch the add-on. For Full Scan, pick one or more folders and confirm before file hashing starts.
 
 ![Video Copy Finder menu offering Quick Scan and Full Scan](docs/screenshots/scan-choices.png)
 
@@ -42,7 +51,7 @@ These screenshots were captured in Kodi 21.3 Omega using five fictional movies. 
 
 **Full Scan:** Two copies of *Harbor Signal* on different paths match byte for byte. The older AVI and newer MKV of *The Long Road* are only a filename hint. Open a match to see why it was reported.
 
-![Full Scan overview showing a confirmed copy group and a separate possible matches category](docs/screenshots/full-scan.png)
+![Full-screen results showing separate verified and possible matches, warning details, and redacted and private export buttons](docs/screenshots/full-scan-013.png)
 
 ![Verified identical bytes report with the shared SHA-256 hash and the two synthetic paths](resources/screenshots/exact-match.png)
 
@@ -50,10 +59,10 @@ These screenshots were captured in Kodi 21.3 Omega using five fictional movies. 
 
 ## Preview limits
 
-- Quick Scan uses rows returned by Kodi for indexed movies. It is not a complete inventory of hidden alternate editions or extras. Full Scan reads only selected folders and recognizes common video file extensions.
-- Full Scan reports complete, partial, or cancelled results. An empty network directory may be reported as unavailable because the filesystem API cannot always distinguish the two. Local symbolic links are skipped. The scan is bounded to 100,000 queued entries and 40 levels of subfolders.
-- Hashes establish the bytes read, not storage consumption, file ownership, or whether titles are safe to remove. No automatic scanning or background service is installed. Report export is optional and only writes a new text file after you approve it.
-- Local folders and the Omega UI are the first qualification targets. SMB behavior is covered by an adapter test; real SMB/NFS shares, Windows and Shield are not yet qualified.
+- Quick Scan uses rows returned by Kodi for indexed movies. It is not a complete inventory of hidden alternate editions or extras. Full Scan reads only selected folders and recognizes common video file extensions and whole `.iso` disc-image files. It can verify two identical ISO images, but it does not mount them, index their contents, or compare an embedded title to a standalone video.
+- Full Scan reports complete, partial, or cancelled results. Open **Scan overview and warnings** to see which folder was skipped. An empty network directory may be reported as unavailable because the filesystem API cannot always distinguish the two. Local symbolic links are skipped. The scan is bounded to 100,000 queued entries and 40 levels of subfolders.
+- Hashes establish the bytes read, not storage consumption, file ownership, or whether titles are safe to remove. No automatic scanning or background service is installed. Report export is optional and only writes a new local report after you approve it.
+- Local folders and the Omega UI are the first qualification targets. SMB behavior is covered by an adapter test; real SMB/NFS shares and Shield are not yet qualified. A community smoke test ran 0.1.2 on Windows 10 with Kodi 22; that does not qualify the new 0.1.3 folder picker or navigation on Windows/Piers.
 
 See [real-library test scenarios](docs/real-library-cases.md) for cross-folder copies, older transfers, distinct artwork, and known limits.
 

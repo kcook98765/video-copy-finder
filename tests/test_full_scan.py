@@ -42,6 +42,14 @@ class FullScan(unittest.TestCase):
         self.assertEqual([g["paths"] for g in r["groups"]], [["a.mkv", "b.mp4"]])
         self.assertNotIn("d.mkv",io.opens); self.assertNotIn("poster.jpg",io.opens)
 
+    def test_iso_images_are_compared_as_whole_files_without_opening_members(self):
+        io = VirtualIO({"Classics/disc.ISO": b"image", "Drama/copy.iso": b"image",
+                        "Classics/other.iso": b"remix"})
+        r = scan_files(["root"], io)
+        self.assertEqual((r["found"], r["hashed"]), (3, 3))
+        self.assertEqual([g["paths"] for g in r["groups"]],
+                         [["Classics/disc.ISO", "Drama/copy.iso"]])
+
     def test_credentials_and_signed_query_are_not_reported(self):
         io = VirtualIO({"smb://someone:secret@nas/share/a.mkv":b"abc",
                         "smb://someone:secret@nas/share/b.mkv":b"abc"})

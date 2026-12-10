@@ -7,7 +7,7 @@ from paths import display_path
 from filename_hints import find_hints
 
 VIDEO = frozenset({".mkv", ".mp4", ".m4v", ".avi", ".mov", ".ts", ".m2ts",
-                   ".webm", ".mpeg", ".mpg", ".wmv", ".vob", ".flv", ".ogv"})
+                   ".webm", ".mpeg", ".mpg", ".wmv", ".vob", ".flv", ".ogv", ".iso"})
 BLOCK = 1024 * 1024
 
 
