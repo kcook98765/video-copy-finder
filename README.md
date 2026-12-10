@@ -22,13 +22,23 @@ Quick Scan reports metadata-based candidates. Full Scan checks actual file bytes
 
 No scan changes your media, folders, or Kodi library. Delete, rename, and move are out of scope for this release.
 
-## Install from GitHub main (Kodi 21 Omega)
+## Install on Kodi 21 Omega
 
-1. On this repository, choose **Code → Download ZIP**, or use [Download ZIP from main](https://github.com/kcook98765/video-copy-finder/archive/refs/heads/main.zip). Save `video-copy-finder-main.zip` somewhere Kodi can read it. Leave the ZIP intact.
-2. In Kodi, go to **Add-ons → Install from zip file** and select the saved ZIP. If prompted, enable **Unknown sources** only if you’re comfortable installing from this repository.
-3. Open **Program add-ons → Video Copy Finder**. Start with **Quick Scan** for indexed movies or **Full Scan** for a small set of folders.
+### Preferred: kcook-lab-repo
 
-The main ZIP is a manual install of the current development branch; downloading it again does not subscribe Kodi to updates. For a fixed version, use the named install ZIP under [GitHub Releases](https://github.com/kcook98765/video-copy-finder/releases) when available, not the automatic source archive attached to an older release.
+1. Follow the [kcook-lab-repo setup instructions](https://kcook98765.github.io/kcook-lab-repo/) to add the repository in Kodi.
+2. Once Video Copy Finder is listed, choose **Add-ons → Install from repository → kcook-lab-repo → Program add-ons → Video Copy Finder → Install**. Installing from the repository lets Kodi offer catalog updates.
+3. Open **Add-ons → Program add-ons → Video Copy Finder**. Start with **Quick Scan** for indexed movies or **Full Scan** for one or two folders you know well.
+
+If Video Copy Finder isn't listed yet, use the standalone GitHub ZIP below.
+
+### Alternative: install the ZIP from GitHub
+
+1. [Download the ZIP from main](https://github.com/kcook98765/video-copy-finder/archive/refs/heads/main.zip), or choose **Code → Download ZIP**. Leave the ZIP intact.
+2. In Kodi, choose **Add-ons → Install from zip file** and select the saved ZIP. If Kodi asks to enable **Unknown sources**, do so only if you trust the download.
+3. Open **Add-ons → Program add-ons → Video Copy Finder**.
+
+The main ZIP installs the current development branch, not a subscription to updates. For a fixed version, use the named install ZIP under [GitHub Releases](https://github.com/kcook98765/video-copy-finder/releases) when available.
 
 ## Select folders and review results
 
