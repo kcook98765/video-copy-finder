@@ -215,3 +215,95 @@ msgstr ""
 msgctxt "#32054"
 msgid "Export redacted report for this match"
 msgstr ""
+
+msgctxt "#32055"
+msgid "Export private report with paths"
+msgstr ""
+
+msgctxt "#32056"
+msgid "Save a complete JSON report for your own use? It includes filenames, folder paths, and possibly NAS names. Do not post it publicly. Use the redacted report when sharing."
+msgstr ""
+
+msgctxt "#32057"
+msgid "Previous page"
+msgstr ""
+
+msgctxt "#32058"
+msgid "Next page"
+msgstr ""
+
+msgctxt "#32059"
+msgid "Back"
+msgstr ""
+
+msgctxt "#32060"
+msgid "No matches in this section"
+msgstr ""
+
+msgctxt "#32061"
+msgid "Back returns to the overview. The report export is still available."
+msgstr ""
+
+msgctxt "#32062"
+msgid "Show another page of results."
+msgstr ""
+
+msgctxt "#32063"
+msgid "Page {} of {}"
+msgstr ""
+
+msgctxt "#32064"
+msgid "Multiple library entries refer to the same path. This is not multiple stored copies."
+msgstr ""
+
+msgctxt "#32065"
+msgid "The entries share an IMDb or TMDb movie ID. This does not prove identical file bytes."
+msgstr ""
+
+msgctxt "#32066"
+msgid "The titles and years agree, but there is no shared ID. Review before drawing conclusions."
+msgstr ""
+
+msgctxt "#32067"
+msgid "These whole files have identical size and SHA-256. Select a row to see every path."
+msgstr ""
+
+msgctxt "#32068"
+msgid "Verified identical files ({})"
+msgstr ""
+
+msgctxt "#32069"
+msgid "Filename clues only. Different formats or transfers may have different quality and contents."
+msgstr ""
+
+msgctxt "#32070"
+msgid "See what was skipped when a scan is partial, or review the scan totals."
+msgstr ""
+
+msgctxt "#32071"
+msgid "No warnings recorded."
+msgstr ""
+
+msgctxt "#32072"
+msgid "{} match groups"
+msgstr ""
+
+msgctxt "#32073"
+msgid "Scan this folder"
+msgstr ""
+
+msgctxt "#32074"
+msgid "Up one level"
+msgstr ""
+
+msgctxt "#32075"
+msgid "Could not browse this folder. Select another directory or check the share."
+msgstr ""
+
+msgctxt "#32076"
+msgid "Browse Kodi video sources"
+msgstr ""
+
+msgctxt "#32077"
+msgid "Browse drives and network locations"
+msgstr ""
