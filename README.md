@@ -83,3 +83,7 @@ Choose **Export redacted test report** from the scan results for a summary, or o
 The text contains scan counts, known warning categories, source types, and optionally the selected group's match reason and count. A NAS mounted by the OS may be reported as Local. It does not contain media filenames, titles, paths, hostnames, account details, IDs, hashes, or raw logs. Nothing is uploaded. Share the file manually if it helps, and add anonymized examples to the issue if needed.
 
 ![Redacted report preview with counts, the match reason, and anonymous File 1 and File 2 labels](resources/screenshots/redacted-report.png)
+
+## License
+
+The original add-on code is licensed under GPL-2.0-or-later. See [LICENSE.txt](LICENSE.txt) and [COPYRIGHT.txt](COPYRIGHT.txt).

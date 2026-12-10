@@ -5,7 +5,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ("addon.xml", "default.py", "matcher.py", "quick_scan.py", "full_scan.py",
+FILES = ("LICENSE.txt", "COPYRIGHT.txt", "addon.xml", "default.py", "matcher.py", "quick_scan.py", "full_scan.py",
          "kodi_io.py", "paths.py", "filename_hints.py", "report_export.py",
          "folder_picker.py", "results_ui.py", "resources/skins/Default/1080i/VideoCopyFinderResults.xml",
          "resources/skins/Default/media/vcf-solid.png", "resources/language/resource.language.en_gb/strings.po")
