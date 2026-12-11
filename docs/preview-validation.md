@@ -69,3 +69,10 @@ Draft ZIP SHA-256 is `8b77eb49294e1e221ba476958647541858f2b28bb35c34f2327e2dbcf6
 - All 103 tests passed from source and the exact extracted draft, both normally and under `python -O`. The two builds matched byte-for-byte. XML, localization, Python 3.8 grammar and archive checks passed.
 - From a highlighted file in a match, the shortest route to its review goes from four presses to one. Nearby files go from six presses to two. Both routes omit the formerly required reference picker. Marking a file uses an explicit secondary action.
 - The sandbox denied the isolated Xvfb display socket. Native GUI testing of the exact 0.1.12 ZIP is pending. The coordinator replay uses a fresh copy of the synthetic Piers fixture and the exact candidate ZIP.
+
+## 0.1.13 focused details and comparison draft
+
+Draft ZIP SHA-256 is `2124182740e1575fbf53421a8a6cced6332c7bf092f2e9615431fd98dd249356`. The exact 0.1.12 ZIP and its receipts are preserved.
+
+- All 109 source and extracted-package tests passed, normally and with `python -O`. Tests cover focused-row binding, direction and Back routing, direct two-entry comparison, explicit selection in larger groups, missing metadata, full long paths, and the stacked fallback. Geometry checks at 720p confirm aligned rows within the frame. Native rendering and readability still need replay.
+- The draft ZIP rebuilt byte for byte. Scan, report, review and Windows filesystem safety modules match 0.1.12. The native Piers attempt stopped before Kodi started because the sandbox blocked Xvfb's private display socket.

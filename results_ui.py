@@ -13,11 +13,23 @@ class ResultsWindow(xbmcgui.WindowXMLDialog):
     def onInit(self):
         self.getControl(10).setLabel(self.heading)
         self.getControl(11).setLabel(self.subtitle)
+        evidence = self.getControl(13)
+        evidence.setText(self.evidence)
+        evidence.setVisible(bool(self.evidence))
+        comparing = bool(self.columns)
         control = self.getControl(LIST)
+        control.setVisible(not comparing)
+        self.getControl(300).setVisible(comparing)
+        self.getControl(14).setVisible(self.file_pane and not comparing)
+        for start, column in zip((310, 320), self.columns):
+            for offset, text in enumerate(column):
+                self.getControl(start + offset).setLabel(text)
         control.reset()
-        for label, detail in self.rows:
+        for label, detail, *name in self.rows:
             item = xbmcgui.ListItem(label=label)
             item.setProperty("Detail", detail)
+            if name:
+                item.setProperty("FileName", name[0])
             control.addItem(item)
         if self.rows:
             control.selectItem(min(self.selected, len(self.rows)-1))
@@ -27,12 +39,22 @@ class ResultsWindow(xbmcgui.WindowXMLDialog):
             button.setVisible(i < len(visible))
         for i, (button, (label, _)) in enumerate(zip(visible, self.actions)):
             button.setLabel(label)
-            button.setNavigation(visible[i-1], visible[(i+1) % len(visible)], control, button)
+            previous, following = visible[i-1], visible[(i+1) % len(visible)]
+            if comparing:
+                button.setPosition(80 + i * 360, 882)
+                button.setNavigation(button, button, previous, following)
+            else:
+                if not self.file_pane:
+                    button.setPosition(842, 258 + 84 * i)
+                    button.setWidth(992)
+                button.setNavigation(previous, following, control, button)
         control.controlRight(visible[0] if visible else control)
-        top = 244 if not visible else 251 + 84 * len(visible)
         details = self.getControl(12)
-        details.setPosition(1216, top)
-        details.setHeight(960 - top)
+        details.setVisible(not comparing)
+        top = 374 if self.file_pane else 266 + 84 * len(visible)
+        details.setPosition(842, top)
+        details.setWidth(610 if self.file_pane else 992)
+        details.setHeight(986 - top)
         self.setFocusId(self.focus if 200 <= self.focus < 200+len(self.actions) else LIST)
 
     def onClick(self, control_id):
@@ -51,10 +73,12 @@ class ResultsWindow(xbmcgui.WindowXMLDialog):
             self.close()
 
 
-def select(addon_path, heading, subtitle, rows, actions, selected=0, focus=LIST):
+def select(addon_path, heading, subtitle, rows, actions, selected=0, focus=LIST, *,
+           file_pane=False, evidence="", columns=()):
     w = ResultsWindow("VideoCopyFinderResults.xml", addon_path, "Default", "1080i")
     w.heading, w.subtitle, w.rows, w.actions = heading, subtitle, rows, actions
     w.selected, w.focus = selected, focus
+    w.file_pane, w.evidence, w.columns = file_pane, evidence, columns
     w.doModal()
     answer = w.answer
     del w

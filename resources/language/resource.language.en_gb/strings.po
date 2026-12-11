@@ -815,3 +815,59 @@ msgstr ""
 msgctxt "#32215"
 msgid "No other items were found in this folder."
 msgstr ""
+
+msgctxt "#32216"
+msgid "Compare"
+msgstr ""
+
+msgctxt "#32217"
+msgid "Folder"
+msgstr ""
+
+msgctxt "#32218"
+msgid "Size"
+msgstr ""
+
+msgctxt "#32219"
+msgid "Resolution"
+msgstr ""
+
+msgctxt "#32220"
+msgid "Codec"
+msgstr ""
+
+msgctxt "#32221"
+msgid "Runtime"
+msgstr ""
+
+msgctxt "#32222"
+msgid "{}m {:02d}s"
+msgstr ""
+
+msgctxt "#32223"
+msgid "Highlighted entry"
+msgstr ""
+
+msgctxt "#32224"
+msgid "Compared entry"
+msgstr ""
+
+msgctxt "#32225"
+msgid "Choose an entry with a recorded file path to compare."
+msgstr ""
+
+msgctxt "#32227"
+msgid "Choose another file"
+msgstr ""
+
+msgctxt "#32228"
+msgid "From the scan · no recommendation or changes"
+msgstr ""
+
+msgctxt "#32229"
+msgid "Full paths"
+msgstr ""
+
+msgctxt "#32230"
+msgid "Full path"
+msgstr ""

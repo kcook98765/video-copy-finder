@@ -1,6 +1,6 @@
 # Test Video Copy Finder
 
-Use a disposable Kodi profile and synthetic fixtures for the 0.1.12 draft. Video Copy Finder only reviews files and library entries. It has no background service.
+Use a disposable Kodi profile and synthetic fixtures for the 0.1.13 draft. Video Copy Finder only reviews files and library entries. It has no background service.
 
 [Watch the captioned Kodi 21.3 walkthrough](https://youtu.be/MZbU5WX9avg). The video shows 0.1.7. To follow it exactly, use the 0.1.7 test ZIP; older builds may have different scan names and shortcuts.
 
@@ -10,7 +10,13 @@ Use a disposable Kodi profile and synthetic fixtures for the 0.1.12 draft. Video
 4. Use **Right** to find **Choose a copy to keep**. Choose another copy, cancel a subsequent choice, then clear it with **None selected**. Check the reference appears only after selection and that Back from its picker preserves it. In the file list, choose **Mark / unmark** on two entries and open **Shortlist** to review the second. Back should preserve the highlighted file and the marks.
 5. Report your add-on version, Kodi version and platform, local/SMB/NFS source type, scan mode, roughly how many files were scanned, and what you expected versus what appeared. For a false match or missed pair, include anonymized example filenames and the label shown. Do not include login details, private paths, or an unredacted Kodi log. [Open a test report](https://github.com/kcook98765/video-copy-finder/issues/new?template=preview-test.md).
 
-The preview compares no frames or playback quality. ISO files are compared as whole images. On Windows, check navigation and Windows paths in the private JSON. A disposable Windows Omega probe passed with a temporary change for zero listing sizes. The earlier exact 0.1.11 package passed Windows filesystem and disposable Piers GUI checks. The new 0.1.12 GUI replay is pending.
+The preview compares no frames or playback quality. ISO files are compared as whole images. On Windows, check navigation and Windows paths in the private JSON. The new 0.1.13 GUI replay is pending.
+
+## Focused details and Compare
+
+1. In a match with two eligible files, use **Up/Down** to switch between them. The right pane should follow the highlight and show the file name, folder and size right away. For library matches, also check resolution, codec and runtime. Missing scan information should show as **Unknown**.
+2. On the second file, use **Right → Compare**. The comparison should open with the highlighted file on the left and the other file on the right without a picker. Open **Full paths** if a long folder was shortened. Back returns to Compare and then to the same file. **Left** returns the cursor to the file list.
+3. In a group with three eligible files, use **Compare** and choose the other file explicitly. Check that Back from the chooser returns to the original list and that comparing leaves the shortlist unchanged. Check both layouts at 1080p and 720p. On a display below 1280×720, the comparison uses a stacked text view.
 
 ## Cleanup inventory, Folder health and holding destinations
 

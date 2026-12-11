@@ -8,6 +8,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
+from file_views import make_file_view, shorten
 from folder_picker import pick_folder
 from full_scan import scan_files
 from kodi_io import KodiIO
@@ -83,6 +84,18 @@ def movie_detail(m, *, include_path=True):
                            plain(m.get("year") or tr(32008)), pixels, codec, mins, state)
     path = shown(m.get("display_path", m.get("path")))
     return info + "\n" + path if include_path and path else info
+
+
+def movie_file(movie, raw):
+    unknown = tr(32008)
+    dimensions = resolution(movie)
+    codec = video_stream(movie).get("codec")
+    seconds = movie.get("runtime")
+    fields = ((32218, unknown),
+              (32219, "{} × {}".format(*dimensions) if dimensions else unknown),
+              (32220, shorten(plain(codec), 28) if isinstance(codec, str) and codec.strip() else unknown),
+              (32221, tr(32222).format(*divmod(seconds, 60)) if type(seconds) is int and seconds > 0 else unknown))
+    return make_file_view(movie.get("display_path"), raw, movie.get("title", ""), fields, unknown)
 
 
 def export_report(mode, data, sources, match=None, entries=0):
@@ -225,43 +238,101 @@ def show_match(title, details):
     D.textviewer(title, details, usemono=False)
 
 
-def browse_review(title, entries, shortlist, *, comparison=None, inspect=None, shortlist_checks):
+def compare_files(focused, entries, evidence):
+    others = [(key, file) for key, file in entries if key != focused[0] and file.comparable]
+    if not focused[1].comparable or not others:
+        D.ok(tr(32216), tr(32225))
+        return
+    if len(entries) == 2:
+        _, other = others[0]
+    else:
+        page, per_page = 0, 50
+        while True:
+            start = page * per_page
+            items = others[start:start + per_page]
+            options = []
+            for key, file in items:
+                parent = shorten(file.parent, 66)
+                if key[0] == "movie":
+                    parent = tr(32191).format(key[1], parent)
+                options.append(xbmcgui.ListItem(label=shorten(file.name, 64), label2=parent))
+            if page:
+                options.append(xbmcgui.ListItem(label=tr(32057)))
+            if start + len(items) < len(others):
+                options.append(xbmcgui.ListItem(label=tr(32058)))
+            selected = D.select(tr(32227), options, useDetails=True)
+            if selected < 0:
+                return
+            if selected < len(items):
+                _, other = items[selected]
+                break
+            page += -1 if page and selected == len(items) else 1
+    left, right = focused[1], other
+    sides = (tr(32223), tr(32224))
+    details = "\n\n".join(f"{side}\n{file.full(tr)}" for side, file in zip(sides, (left, right)))
+    try:
+        wide = (int(xbmc.getInfoLabel("System.ScreenWidth")) >= 1280
+                and int(xbmc.getInfoLabel("System.ScreenHeight")) >= 720)
+    except (AttributeError, TypeError, ValueError):
+        wide = False
+    if not wide:
+        show_match(tr(32216), evidence + "\n\n" + details)
+        return
+    columns = [file.column(side, tr) for side, file in zip(sides, (left, right))]
+    focus = 200
+    while True:
+        answer = select_results(ADDON.getAddonInfo("path"), tr(32216), tr(32228), (),
+                                ((tr(32229), "paths"), (tr(32059), "back")),
+                                focus=focus, columns=columns, evidence=evidence)
+        if answer is None or answer[0] == "back":
+            return
+        _, _, focus = answer
+        show_match(tr(32229), details)
+
+
+def browse_review(title, entries, shortlist, *, evidence="", inspect=None, shortlist_checks):
     """In-memory review, never a queue for writes. None is not an actionable ID."""
     reviewing = entries is None
     page = row = 0
     focus = LIST
+    can_compare = not reviewing and sum(file.comparable for _, file in entries) >= 2
     while True:
         current = list(shortlist.values()) if reviewing else entries
         last = max(0, (len(current)-1)//PAGE_SIZE)
         page = min(last, page)
         start = page * PAGE_SIZE
-        rows = [(key, (tr(32100) + " · " if key in shortlist else "") + label, detail)
-                for key, label, detail in current[start:start+PAGE_SIZE]]
+        rows = [(key, (tr(32100) + " · " if key in shortlist else "") + file.name,
+                 file.pane(tr), shorten(file.name, 60), file)
+                for key, file in current[start:start+PAGE_SIZE]]
         if not rows:
-            rows = [(None, tr(32101), tr(32102))]
+            rows = [(None, tr(32101), tr(32102), "", None)]
         if page:
-            rows.insert(0, ("previous", tr(32057), tr(32062)))
+            rows.insert(0, ("previous", tr(32057), tr(32062), "", None))
         if page < last:
-            rows.append(("next", tr(32058), tr(32062)))
+            rows.append(("next", tr(32058), tr(32062), "", None))
         row = min(row, len(rows)-1)
         summary = tr(32107 if reviewing else 32106).format(len(shortlist))
         if last:
             summary += " · " + tr(32063).format(page+1, last+1)
         if reviewing:
-            actions = ((tr(32205), "mark"),) if shortlist else ()
+            actions = ((tr(32205), "mark"), (tr(32230), "paths")) if shortlist else ()
         else:
-            actions = ((tr(32206), "mark"), (tr(32098), "review"), (tr(32105), "details"))
+            actions = ((tr(32206), "mark"), (tr(32098), "review"), (tr(32230), "paths"))
+            if can_compare:
+                actions = ((tr(32216), "compare"),) + actions
         answer = select_results(ADDON.getAddonInfo("path"), title, summary,
-                                [(label, detail) for _,label,detail in rows],
-                                actions, selected=row, focus=focus)
+                                [(label, detail, name) for _, label, detail, name, _ in rows],
+                                actions, selected=row, focus=focus, file_pane=True, evidence=evidence)
         if answer is None:
             return
         action, row, focus = answer
-        key = rows[row][0]
+        key, _, _, _, file = rows[row]
         if action == "back":
             return
-        if action == "details":
-            show_match(title, comparison)
+        if action == "compare" and file:
+            compare_files((key, file), entries, evidence)
+        elif action == "paths" and file:
+            show_match(tr(32230), file.full(tr))
         elif action == "review":
             browse_review(tr(32098), None, shortlist, shortlist_checks=shortlist_checks)
         elif action == "mark" and isinstance(key, tuple):
@@ -341,13 +412,8 @@ def quick(review):
                     preview_paths(note, (index[j].get("display_path") for j in ids)))
         def group(i):
             ids = groups[i]
-            entries = []
-            for j in ids:
-                movie = index[j]
-                detail = movie_detail(movie)
-                # Rows are library entries, including entries for the same path.
-                title = short_file(movie.get("display_path")) or plain(movie["title"]) or tr(32008)
-                entries.append((("movie", j), title, detail))
+            # Library entries can share a path.
+            entries = [(("movie", j), movie_file(index[j], raw_paths.get(j))) for j in ids]
             def locate(offset):
                 j = ids[offset]
                 label = shown(index[j].get("display_path")) or plain(index[j]["title"]) or tr(32008)
@@ -357,7 +423,7 @@ def quick(review):
                                     {32009: 32156, 32010: 32188, 32011: 32189}[number],
                                     lambda i: movie_detail(index[ids[i]], include_path=False), shared=shared)
             browse_review(tr(number), entries, shortlist,
-                          comparison=note + "\n\n" + "\n\n".join(e[2] for e in entries),
+                          evidence=note,
                           inspect=inspect, shortlist_checks=shortlist_checks)
         def searchable(i):
             return " ".join(f'{index[j]["title"]} {index[j].get("year") or ""}' for j in groups[i])
@@ -453,6 +519,10 @@ def full(review):
             return raw_paths.get(path), shown(path)
         return inspect_group(review, [entry[0] for entry in entries], locate, evidence, detail, roots=roots)
 
+    def scanned_file(path, size):
+        unknown = tr(32008)
+        return make_file_view(path, raw_paths.get(path), unknown, ((32218, readable_size(size)),), unknown)
+
     def exact_list():
         def item(i):
             g = groups[i]
@@ -461,11 +531,10 @@ def full(review):
         def detail(i):
             g = groups[i]
             size = readable_size(g["size"])
-            entries = [(("exact", i, j), short_file(path), f"{plain(path)}\n{size}")
+            entries = [(("exact", i, j), scanned_file(path, g["size"]))
                        for j, path in enumerate(g["paths"])]
             browse_review(tr(32003), entries, shortlist,
-                          comparison=tr(32097).format(size) + "\n\n" + "\n\n".join(
-                              plain(path) for path in g["paths"]) + f'\n\nSHA-256: {g["sha256"]}',
+                          evidence=tr(32067),
                           inspect=inspect_paths(entries, g["paths"].__getitem__, 32187, lambda _: size),
                           shortlist_checks=shortlist_checks)
         browse_report(tr(32003), tr(32072).format(len(groups)), len(groups),
@@ -481,10 +550,10 @@ def full(review):
                     preview_paths(tr(32042 if g["year"] else 32043), (p for p, _ in g["files"])))
         def detail(i):
             g = possible[i]
-            entries = [(("possible", i, j), short_file(path), f"{plain(path)}\n{readable_size(size)}")
+            entries = [(("possible", i, j), scanned_file(path, size))
                        for j, (path, size) in enumerate(g["files"])]
             browse_review(tr(32040), entries, shortlist,
-                          comparison=tr(32042 if g["year"] else 32043) + "\n\n" + "\n\n".join(e[2] for e in entries),
+                          evidence=tr(32042 if g["year"] else 32043),
                           inspect=inspect_paths(entries, lambda j: g["files"][j][0], 32190,
                                                 lambda j: readable_size(g["files"][j][1])),
                           shortlist_checks=shortlist_checks)

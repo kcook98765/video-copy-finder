@@ -56,6 +56,8 @@ The main ZIP installs the current development branch, not a subscription to upda
 2. Open a match with **OK** to see its files. Highlight a file and press **OK** to review it. Press **OK** again to see nearby subtitles, artwork, other videos and subfolders.
 3. Use **Right** for options. **Mark / unmark** adds or removes the highlighted file from the **Shortlist**. **Choose a copy to keep** records a reference for this review. It makes no change to either file. **Back** returns to the previous list and selection.
 
+The right pane follows the highlighted file and shows its folder, scan size and any video details Kodi supplied. **Compare** shows two entries side by side. In larger groups you choose the second entry. **Full path** opens the complete displayed path when a long folder name is shortened in the pane.
+
 **Filter** narrows the displayed results without rescanning. Open **Reports** for a shareable summary with paths removed, or a private JSON report with filenames and paths. Keep the private report for your own use.
 
 Use **Tools → Folder Health** to rank artwork and folders by size. Optional filename hints flag unmatched or uncertain sidecars for review. **Preview a move** in a file review shows the proposed holding destination and any known conflicts. Set up a holding folder there when prompted, or use **Tools → Holding folders**. Mappings last for the current session. A name missing from the listing does not establish that a destination is safe.
