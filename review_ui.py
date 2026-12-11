@@ -1,6 +1,7 @@
 """The manual read-only tools. Keep raw paths out of dialog labels and reports."""
+from dry_run import OPERATIONS, ignored_setting, plan_dry_run, render_developer, render_summary
 from folder_inspection import (HEALTH_LIMIT, PREVIEW_LIMIT, TOP, InspectionError, candidate_folder,
-                               entry_category, folder_health, folder_path, holding_preview, overlap)
+                               entry_category, folder_health, folder_path, overlap)
 from paths import display_path, plain
 
 REASONS = {"limit": 32133, "depth": 32134, "unavailable": 32135, "unsafe": 32136,
@@ -19,13 +20,14 @@ def shown(path):
 
 
 class ReadOnlyReview:
-    def __init__(self, dialog, translate, select, progress, io, video_sources):
+    def __init__(self, dialog, translate, select, progress, io, video_sources, read_setting=lambda _: None):
         self.dialog = dialog
         self.tr = translate
         self.select = select
         self.progress = progress
         self.io = io
         self.video_sources = video_sources
+        self.read_setting = read_setting
         self.mappings = []
 
     def _choose_folder(self, title):
@@ -99,7 +101,8 @@ class ReadOnlyReview:
             else:
                 return current
 
-    def cleanup(self, raw, label, evidence, reference_count, reference_at, *, details="", shared=False, media_roots=()):
+    def cleanup(self, raw, label, evidence, reference_count, reference_at, *, details="", shared=False, media_roots=(),
+                scan_complete=False, scan_signature=None):
         tr, title = self.tr, self.tr(32120)
         try:
             path = folder_path(raw)
@@ -127,8 +130,7 @@ class ReadOnlyReview:
                 actions.append((tr(32124), "inventory"))
             if reference_count:
                 actions.append((tr(32152), "reference"))
-            if path and not (shared or same_path):
-                actions.append((tr(32125), "holding"))
+            actions.append((tr(32234), "actions"))
             answer = self.select(title, tr(32184 if path else 32212), [(label, "\n\n".join(lines))],
                                  actions, focus=focus)
             if answer is None or answer[0] == "back":
@@ -138,15 +140,66 @@ class ReadOnlyReview:
                 chosen = self._reference(reference_count, reference_at, chosen)
             elif path and action in ("row", "inventory"):
                 self._check_folder(path)
-            elif path and action == "holding" and not (shared or same_path):
-                if (self._check_folder(path, move=True, reference=reference, media_roots=media_roots)
-                        and self.dialog.yesno(tr(32125), tr(32161)) and self._add_mapping()):
-                    self._check_folder(path, move=True, reference=reference, media_roots=media_roots,
-                                       offer_setup=False)
+            elif action == "actions":
+                self._file_actions(raw, matched_bytes=evidence == 32187, scan_complete=scan_complete,
+                                   scan_signature=scan_signature, shared=shared,
+                                   reference=(reference[0] or "") if reference else None, media_roots=media_roots)
 
-    def _check_folder(self, path, *, move=False, reference=None, media_roots=(), offer_setup=True):
+    def _file_actions(self, raw, **inputs):
+        tr, selected = self.tr, 0
+        choices = tuple(OPERATIONS)
+        details = {"delete": 32269, "move": 32270}
+        rows = [(tr(OPERATIONS[operation][0]), tr(details[operation])) for operation in choices]
+        while True:
+            answer = self.select(tr(32234), tr(32235), rows, (), selected=selected)
+            if answer is None or answer[0] != "row":
+                return
+            _, selected, _ = answer
+            self._review_plan(choices[selected], raw, inputs)
+
+    def _review_plan(self, operation, raw, inputs):
         tr = self.tr
-        heading = tr(32125 if move else 32124)
+        title = tr(OPERATIONS[operation][0])
+        while True:
+            progress = self.progress()
+            progress.create(title, tr(32185))
+
+            def check():
+                if progress.iscanceled():
+                    raise InterruptedError
+
+            try:
+                plan = plan_dry_run(operation, raw, self.io, matched_bytes=inputs["matched_bytes"],
+                                    scan_complete=inputs["scan_complete"], scan_signature=inputs["scan_signature"],
+                                    shared=inputs["shared"], reference=inputs["reference"],
+                                    mappings=self.mappings, media_roots=inputs["media_roots"],
+                                    video_sources=self.video_sources, check=check,
+                                    setting_ignored=ignored_setting(operation, self.read_setting))
+            except InterruptedError:
+                return
+            finally:
+                progress.close()
+            actions = [(tr(32240), "confirm"), (tr(32246), "developer")]
+            if 32258 in plan.blockers and 32255 not in plan.blockers and 32261 not in plan.blockers:
+                actions.append((tr(32126), "setup"))
+            actions.append((tr(32059), "back"))
+            focus = 200
+            while True:
+                answer = self.select(title, tr(32247), [(title, render_summary(plan, tr))], actions, focus=focus)
+                if answer is None or answer[0] == "back":
+                    return
+                action, _, focus = answer
+                if action == "confirm":
+                    self.dialog.ok(title, tr(32238 if plan.blockers else 32268) + "\n" + tr(32241))
+                    return
+                if action == "developer":
+                    self.dialog.textviewer(tr(32246), render_developer(plan, tr), usemono=True)
+                elif action == "setup" and self._add_mapping():
+                    break
+
+    def _check_folder(self, path):
+        tr = self.tr
+        heading = tr(32124)
         progress = self.progress()
         progress.create(heading, tr(32185))
 
@@ -156,33 +209,12 @@ class ReadOnlyReview:
 
         try:
             snapshot = candidate_folder(path, self.io, check)
-            if move and snapshot.state == "complete":
-                roots = [*media_roots, *self.video_sources()]
-                if reference and reference[0]:
-                    try:
-                        roots.append(folder_path(reference[0]).parent().path)
-                    except InspectionError:
-                        roots.append(None)
-                status, dest = holding_preview(path, self.mappings, roots, self.io, check)
-                if candidate_folder(path, self.io, check) != snapshot:
-                    status = "source_changed"
-                if status == "unmapped" and offer_setup:
-                    return True
-                code = {"overlap": 32157, "unknown": 32158, "not_listed": 32159, "conflict": 32160,
-                        "unmapped": 32213, "ambiguous": 32140, "source_changed": 32162,
-                        "windows_alias": 32198}.get(status, REASONS.get(status, 32158))
-                outcome = tr(code)
-                if status in REASONS:
-                    outcome = tr(32158) + "\n" + outcome
-                body = "\n\n".join([outcome, shown(dest.path) if dest else tr(32151), tr(32163)])
-            else:
-                body = self._inventory(path, snapshot)
+            body = self._inventory(path, snapshot)
         except InterruptedError:
             body = tr(32186)
         finally:
             progress.close()
         self.dialog.textviewer(heading, body, usemono=False)
-        return False
 
     def _inventory(self, path, snapshot):
         tr = self.tr

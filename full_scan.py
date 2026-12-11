@@ -12,7 +12,7 @@ BLOCK = 1024 * 1024
 
 
 def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
-               max_entries=100_000, max_depth=40, *, review_paths=None):
+               max_entries=100_000, max_depth=40, *, review_paths=None, review_signatures=None):
     """Adapter: listdir(path) -> (directories, files) of child paths,
     signature(path) -> (size, change markers...), open(path) -> binary reader.
     An unknown/unreadable path must raise OSError, not simulate a zero-byte file.
@@ -118,10 +118,13 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                     continue
                 hashed += 1
                 update("hash", hashed, candidates)
-                matches[digest.hexdigest()].append(display_path(path))
-            for digest, paths in sorted(matches.items()):
-                if len(paths) > 1:
+                matches[digest.hexdigest()].append((path, original))
+            for digest, verified in sorted(matches.items()):
+                if len(verified) > 1:
+                    paths = [display_path(path) for path, _ in verified]
                     groups.append({"size": size, "sha256": digest, "paths": paths})
+                    if review_signatures is not None:
+                        review_signatures.update(verified)
     except InterruptedError:
         outcome = "cancelled"
     if outcome == "complete" and warning_count:

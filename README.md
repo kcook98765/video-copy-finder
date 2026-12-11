@@ -2,7 +2,7 @@
 
 A read-only Kodi Program add-on for reviewing possible duplicate videos on local disks and NAS shares. The first target is Kodi 21 Omega, starting with movies.
 
-This preview only scans and reports. It does not delete, rename, move, or modify media files, folders, or Kodi library entries. No cloud service or AI is required to run it.
+This preview scans, compares and simulates file actions. It leaves media files, folders and Kodi library entries unchanged. No cloud service or AI is required to run it.
 
 See the [first-release scope](docs/read-only-scope.md) and [development issues](https://github.com/kcook98765/video-copy-finder/issues). For a test ZIP and current limits, see the [tester guide](docs/testing.md).
 
@@ -30,7 +30,7 @@ Scan Kodi library reports metadata-based candidates. Scan selected folders check
 
 **Scan Kodi library** looks at all movies indexed in the active Kodi profile across all sources, regardless of what you were browsing. It does not read file contents. **Scan selected folders** inspects local or NAS folders you select, including video files Kodi hasn't indexed. It only hashes viable candidates. Inaccessible sources, files that change during verification, and cancelled scans are reported separately. An incomplete scan is not evidence that a source has no duplicates.
 
-No scan changes your media, folders, or Kodi library. Delete, rename, and move are out of scope for this release.
+No scan changes your media, folders, or Kodi library.
 
 ## Install on Kodi 21 Omega
 
@@ -60,7 +60,11 @@ The right pane follows the highlighted file and shows its folder, scan size and 
 
 **Filter** narrows the displayed results without rescanning. Open **Reports** for a shareable summary with paths removed, or a private JSON report with filenames and paths. Keep the private report for your own use.
 
-Use **Tools → Folder Health** to rank artwork and folders by size. Optional filename hints flag unmatched or uncertain sidecars for review. **Preview a move** in a file review shows the proposed holding destination and any known conflicts. Set up a holding folder there when prompted, or use **Tools → Holding folders**. Mappings last for the current session. A name missing from the listing does not establish that a destination is safe.
+Use **Tools → Folder Health** to rank artwork and folders by size. Optional filename hints flag unmatched or uncertain sidecars for review.
+
+From a file review, open **File actions · Dry Run** and choose **Delete (Dry Run)** or **Move (Dry Run)**. Review the selected file, checks and any reasons the plan is blocked. **Confirm Dry Run** closes the review with **No files changed**. Add-on Settings offers **Dry Run** as the only choice for each mode.
+
+Move shows a proposed holding destination and conflicts where they can be checked. Set up an existing holding folder when prompted or through **Tools → Holding folders**. Mappings last for the current session. A name missing from a listing does not establish that a destination is safe. Optional **Developer details** shows inert proposed Kodi Python for verified local POSIX cases. The example stays on screen and is excluded from both reports.
 
 ## What the scans look like
 

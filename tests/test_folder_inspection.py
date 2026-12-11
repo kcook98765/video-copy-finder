@@ -266,7 +266,7 @@ class ReviewPrivacy(unittest.TestCase):
         self.assertEqual(choosers, [(["{}", other], 0), (["{}", other], 1), (["{}", other], 1)])
         self.assertEqual(len(views[0][0]), 1)
         self.assertEqual([other in view[0][0][1] for view in views], [False, False, True, True, False])
-        self.assertEqual([action for _, action in views[0][1]], ["inventory", "reference", "holding"])
+        self.assertEqual([action for _, action in views[0][1]], ["inventory", "reference", "actions"])
         self.assertEqual([view[2] for view in views], [100, 100, 201, 201, 201])
         self.assertEqual(len(inspected), 1)
         self.assertEqual(len(vfs.requests), 2)
@@ -278,29 +278,44 @@ class ReviewPrivacy(unittest.TestCase):
         target = "nfs://nas/Holding/"
         vfs = VirtualVFS({base: ([], ["Film.mkv"]), target: ([], ["other.txt"])})
         inspected = []
-        D = SimpleNamespace(textviewer=lambda title, text, **kw: inspected.append(text))
-        actions = iter([("holding", 0, 201), None])
+        D = SimpleNamespace()
+        actions = iter([("actions", 0, 201), ("row", 1, 100), ("back", 0, 202), None, None])
         progress = lambda: SimpleNamespace(create=lambda *_: None, iscanceled=lambda: False, close=lambda: None)
 
         def read_sources():
             del vfs.folders[base]  # Interrupt the source after it has passed initial verification.
             return ()
 
-        ui = ReadOnlyReview(D, str, lambda *a, **kw: next(actions), progress, adapter(vfs), read_sources)
+        def select(title, subtitle, rows, buttons, **kwargs):
+            if title == "32237":
+                inspected.append(rows[0][1])
+            return next(actions)
+
+        ui = ReadOnlyReview(D, lambda n: str(n) + (" {}" if n == 32264 else ""),
+                            select, progress, adapter(vfs), read_sources)
         ui.mappings.append((folder_path(base), folder_path(target)))
         ui.cleanup(raw, raw, 32187, 0, lambda _: None)
-        self.assertEqual(inspected, ["32162\n\nnfs://nas/Holding/Film.mkv\n\n32163"])
+        self.assertEqual(len(inspected), 1)
+        self.assertIn("32162", inspected[0])
+        self.assertIn("nfs://nas/Holding/Film.mkv", inspected[0])
 
     def test_holding_offers_setup_only_for_an_unmapped_move_and_rechecks(self):
         base, target = "nfs://nas/Movies/", "nfs://nas/Holding/"
         raw = base + "Film.mkv"
         vfs = VirtualVFS({base: ([], ["Film.mkv"]), target: ([], ["Film.mkv"])})
-        actions = iter([("holding", 0, 201), ("holding", 0, 201), None])
-        prompts, results = [], []
-        D = SimpleNamespace(yesno=lambda title, text: prompts.append((title, text)) or True,
-                            textviewer=lambda title, text, **kw: results.append(text))
+        actions = iter([("actions", 0, 201), ("row", 1, 100), ("setup", 0, 202),
+                        ("back", 0, 202), None, None])
+        views = []
+        D = SimpleNamespace()
         progress = lambda: SimpleNamespace(create=lambda *_: None, iscanceled=lambda: False, close=lambda: None)
-        ui = ReadOnlyReview(D, str, lambda *a, **kw: next(actions), progress, adapter(vfs), lambda: ())
+
+        def select(title, subtitle, rows, buttons, **kwargs):
+            if title == "32237":
+                views.append((rows[0][1], [action for _, action in buttons]))
+            return next(actions)
+
+        ui = ReadOnlyReview(D, lambda n: str(n) + (" {}" if n == 32264 else ""),
+                            select, progress, adapter(vfs), lambda: ())
 
         def add_mapping():
             ui.mappings.append((folder_path(base), folder_path(target)))
@@ -308,6 +323,9 @@ class ReviewPrivacy(unittest.TestCase):
 
         with patch.object(ui, "_add_mapping", side_effect=add_mapping) as configure:
             ui.cleanup(raw, raw, 32187, 0, lambda _: None)
-        self.assertEqual(prompts, [("32125", "32161")])
         configure.assert_called_once()
-        self.assertEqual(results, ["32160\n\nnfs://nas/Holding/Film.mkv\n\n32163"] * 2)
+        self.assertEqual(len(views), 2)
+        self.assertIn("setup", views[0][1])
+        self.assertNotIn("setup", views[1][1])
+        self.assertIn("32160", views[1][0])
+        self.assertIn("nfs://nas/Holding/Film.mkv", views[1][0])

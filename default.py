@@ -1,4 +1,5 @@
 """Video Copy Finder program entry point."""
+from collections import Counter
 import json
 import ntpath
 from urllib.parse import unquote
@@ -354,13 +355,15 @@ def browse_review(title, entries, shortlist, *, evidence="", inspect=None, short
                 callback(key)
 
 
-def inspect_group(review, keys, locate, evidence, detail, *, shared=(), roots=()):
+def inspect_group(review, keys, locate, evidence, detail, *, shared=(), roots=(),
+                  scan_complete=True, signatures=None):
     """Keep the marked entry's group as context even from the shortlist."""
     def inspect(key):
         row = keys.index(key)
         raw, label = locate(row)
         review.cleanup(raw, label, evidence, len(keys) - 1,
-                       lambda i: locate(i + (i >= row)), details=detail(row), shared=key in shared, media_roots=roots)
+                       lambda i: locate(i + (i >= row)), details=detail(row), shared=key in shared, media_roots=roots,
+                       scan_complete=scan_complete, scan_signature=(signatures or {}).get(raw))
     return inspect
 
 
@@ -483,9 +486,10 @@ def full(review):
             progress.update(0, tr(32021).format(n))
         else:
             progress.update(min(99, int(100*n/max(total,1))), tr(32022).format(n,total))
-    raw_paths = {}
+    raw_paths, signatures = {}, {}
     try:
-        result = scan_files(roots, KodiIO(), progress.iscanceled, update, review_paths=raw_paths)
+        result = scan_files(roots, KodiIO(), progress.iscanceled, update,
+                            review_paths=raw_paths, review_signatures=signatures)
     finally:
         progress.close()
     label = tr({"complete": 32023, "partial": 32024, "cancelled": 32025}[result["state"]])
@@ -517,7 +521,13 @@ def full(review):
         def locate(i):
             path = path_at(i)
             return raw_paths.get(path), shown(path)
-        return inspect_group(review, [entry[0] for entry in entries], locate, evidence, detail, roots=roots)
+        raw = [raw_paths.get(path_at(i)) for i in range(len(entries))]
+        identities = [signatures.get(path, ())[3:5] if path and path.startswith("/") and not path.startswith("//")
+                      else () for path in raw]
+        counts = Counter(identity for identity in identities if len(identity) == 2 and all(identity))
+        shared = {entry[0] for entry, identity in zip(entries, identities) if counts[identity] > 1}
+        return inspect_group(review, [entry[0] for entry in entries], locate, evidence, detail, roots=tuple(roots),
+                             signatures=signatures, shared=shared, scan_complete=result["state"] == "complete")
 
     def scanned_file(path, size):
         unknown = tr(32008)
@@ -584,7 +594,8 @@ def full(review):
 def main():
     def select(title, summary, rows, actions, **kwargs):
         return select_results(ADDON.getAddonInfo("path"), title, summary, rows, actions, **kwargs)
-    review = ReadOnlyReview(D, tr, select, xbmcgui.DialogProgress, KodiIO(shows_hidden_files), video_sources)
+    review = ReadOnlyReview(D, tr, select, xbmcgui.DialogProgress, KodiIO(shows_hidden_files), video_sources,
+                            lambda key: ADDON.getSettings().getString(key))
 
     def tools_menu():
         tools = [(32167, review.health), (32126, review.setup),

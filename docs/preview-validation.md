@@ -76,3 +76,11 @@ Draft ZIP SHA-256 is `2124182740e1575fbf53421a8a6cced6332c7bf092f2e9615431fd98dd
 
 - All 109 source and extracted-package tests passed, normally and with `python -O`. Tests cover focused-row binding, direction and Back routing, direct two-entry comparison, explicit selection in larger groups, missing metadata, full long paths, and the stacked fallback. Geometry checks at 720p confirm aligned rows within the frame. Native rendering and readability still need replay.
 - The draft ZIP rebuilt byte for byte. Scan, report, review and Windows filesystem safety modules match 0.1.12. The native Piers attempt stopped before Kodi started because the sandbox blocked Xvfb's private display socket.
+
+## 0.1.14 single-file dry-run draft
+
+Draft ZIP SHA-256 is `b764cd1923d0b65e55d9a189a38e99370a2b6860e97697f72eca754cd04f51f3`. Two builds matched byte for byte. The 0.1.13 ZIP and its receipts are preserved.
+
+- All 121 tests passed from source and the exact extracted ZIP, both normally and under `python -O`. Python 3.8 grammar, XML and settings labels passed. The archive’s holding and Windows inspection, panes, Compare and export modules match 0.1.13.
+- A mocked Kodi add-on session exercised both simulations with a corrupt mode value and verified that no VFS writer was called. Local synthetic filesystem tests covered verified and blocked plans, cancellation, identity changes, aliases, holding conflicts, and exact escaping. Mocked Windows and NAS checks stayed unverified where identity or destination evidence was insufficient. The synthetic files and holding tree retained their digests and metadata.
+- Kodi did not start in the isolated Piers attempt. The managed sandbox denied the private Xvfb socket, and managed approval rejected the isolated retry. Native menus, settings and both confirmation dialogs still need the disposable replay. The companion handoff includes simulated plain-text receipts and separates automated coverage from native checks.

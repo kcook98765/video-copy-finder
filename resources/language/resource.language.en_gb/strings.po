@@ -871,3 +871,147 @@ msgstr ""
 msgctxt "#32230"
 msgid "Full path"
 msgstr ""
+
+msgctxt "#32231"
+msgid "Delete mode"
+msgstr ""
+
+msgctxt "#32232"
+msgid "Move mode"
+msgstr ""
+
+msgctxt "#32233"
+msgid "Dry Run"
+msgstr ""
+
+msgctxt "#32234"
+msgid "File actions · Dry Run"
+msgstr ""
+
+msgctxt "#32235"
+msgid "Simulate an action for one selected file."
+msgstr ""
+
+msgctxt "#32236"
+msgid "Delete (Dry Run)"
+msgstr ""
+
+msgctxt "#32237"
+msgid "Move (Dry Run)"
+msgstr ""
+
+msgctxt "#32238"
+msgid "Blocked"
+msgstr ""
+
+msgctxt "#32239"
+msgid "The read-only checks passed when this review opened. A live action would need separate safeguards and authorization."
+msgstr ""
+
+msgctxt "#32240"
+msgid "Confirm Dry Run"
+msgstr ""
+
+msgctxt "#32241"
+msgid "No files changed."
+msgstr ""
+
+msgctxt "#32242"
+msgid "Proposed Kodi Python source. The action has not been implemented or run."
+msgstr ""
+
+msgctxt "#32243"
+msgid "A future direct move would need atomic no-replace and path confinement, which remain unresolved. No copy-and-delete fallback is proposed."
+msgstr ""
+
+msgctxt "#32244"
+msgid "A future delete would have to reverify the exact file and confine the operation to that one path."
+msgstr ""
+
+msgctxt "#32245"
+msgid "No exact call is shown because this plan is blocked."
+msgstr ""
+
+msgctxt "#32246"
+msgid "Developer details"
+msgstr ""
+
+msgctxt "#32247"
+msgid "Review the selected file before confirming the simulation."
+msgstr ""
+
+msgctxt "#32252"
+msgid "This is an unsupported or reserved location, or it does not name one video file."
+msgstr ""
+
+msgctxt "#32253"
+msgid "The scan did not finish checking the selected scope."
+msgstr ""
+
+msgctxt "#32254"
+msgid "The selected entry was not verified byte-for-byte during the scan."
+msgstr ""
+
+msgctxt "#32255"
+msgid "More than one entry or known path refers to the selected file."
+msgstr ""
+
+msgctxt "#32256"
+msgid "Could not verify one regular file in a complete current folder listing."
+msgstr ""
+
+msgctxt "#32257"
+msgid "Could not match the current file identity and metadata to the scan with this type of path."
+msgstr ""
+
+msgctxt "#32258"
+msgid "No holding folder is set for this source. Choose Holding folders to set one up."
+msgstr ""
+
+msgctxt "#32259"
+msgid "Could not verify an existing destination folder and an unused target name."
+msgstr ""
+
+msgctxt "#32260"
+msgid "The source and destination are on different filesystems. This dry run only proposes a direct rename."
+msgstr ""
+
+msgctxt "#32261"
+msgid "The selected file and the copy to keep refer to the same file."
+msgstr ""
+
+msgctxt "#32262"
+msgid "Could not verify the copy to keep as a separate file."
+msgstr ""
+
+msgctxt "#32263"
+msgid "Selected file · {}"
+msgstr ""
+
+msgctxt "#32264"
+msgid "Proposed destination · {}"
+msgstr ""
+
+msgctxt "#32265"
+msgid "The scan found matching file bytes."
+msgstr ""
+
+msgctxt "#32266"
+msgid "The current file identity and metadata match the scan. File contents were not read again."
+msgstr ""
+
+msgctxt "#32267"
+msgid "An unsupported setting was ignored. Dry Run remains active."
+msgstr ""
+
+msgctxt "#32268"
+msgid "Dry Run complete."
+msgstr ""
+
+msgctxt "#32269"
+msgid "Review a simulated delete for this file."
+msgstr ""
+
+msgctxt "#32270"
+msgid "Review a simulated move to a holding folder."
+msgstr ""

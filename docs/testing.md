@@ -1,6 +1,6 @@
 # Test Video Copy Finder
 
-Use a disposable Kodi profile and synthetic fixtures for the 0.1.13 draft. Video Copy Finder only reviews files and library entries. It has no background service.
+Use a disposable Kodi profile and synthetic fixtures for the 0.1.14 draft. Video Copy Finder only reviews files and library entries. It has no background service.
 
 [Watch the captioned Kodi 21.3 walkthrough](https://youtu.be/MZbU5WX9avg). The video shows 0.1.7. To follow it exactly, use the 0.1.7 test ZIP; older builds may have different scan names and shortcuts.
 
@@ -10,7 +10,7 @@ Use a disposable Kodi profile and synthetic fixtures for the 0.1.13 draft. Video
 4. Use **Right** to find **Choose a copy to keep**. Choose another copy, cancel a subsequent choice, then clear it with **None selected**. Check the reference appears only after selection and that Back from its picker preserves it. In the file list, choose **Mark / unmark** on two entries and open **Shortlist** to review the second. Back should preserve the highlighted file and the marks.
 5. Report your add-on version, Kodi version and platform, local/SMB/NFS source type, scan mode, roughly how many files were scanned, and what you expected versus what appeared. For a false match or missed pair, include anonymized example filenames and the label shown. Do not include login details, private paths, or an unredacted Kodi log. [Open a test report](https://github.com/kcook98765/video-copy-finder/issues/new?template=preview-test.md).
 
-The preview compares no frames or playback quality. ISO files are compared as whole images. On Windows, check navigation and Windows paths in the private JSON. The new 0.1.13 GUI replay is pending.
+The preview compares no frames or playback quality. ISO files are compared as whole images. On Windows, check navigation and Windows paths in the private JSON.
 
 ## Focused details and Compare
 
@@ -25,7 +25,14 @@ The preview compares no frames or playback quality. ISO files are compared as wh
 3. Open **Tools → Holding folders**. Pair an existing holding folder with the synthetic media root, then add a more specific mapping for a nested source. Scan and preview one file from the nested source. Verify the destination preserves the path relative to the nested root. Repeat with a sibling root with a similar prefix, an existing target file, a directory in the target file’s place, overlapping roots and a vanished target. An existing target or overlap should stop the preview. An unavailable or ambiguous check should be unverified. Verify the holding tree stays unchanged.
 4. Exercise both scan exports. Check that the private JSON includes expected duplicate-scan paths with URL credentials and options stripped. The redacted report should exclude names and paths entirely. Both exports should omit the shortlist, inventory and holding settings.
 
-For native qualification, repeat with isolated Omega and Piers profiles using the exact draft ZIP. Use a fresh synthetic library and holding tree for each, check remote navigation and that previews offer no confirmation action, and record the Kodi version, installation method, visible status and before/after fixture hashes. Test live SMB/NFS only against a disposable share. Label mocked VFS results separately.
+For native qualification, repeat with isolated Omega and Piers profiles using the exact draft ZIP. Use a fresh synthetic library and holding tree for each. Record the Kodi version, installation method, visible status and before/after fixture hashes. Test live SMB/NFS only against a disposable share. Label mocked VFS results separately.
+
+## Delete and Move Dry Run
+
+1. In add-on Settings, open **Delete mode** and **Move mode**. Each must show **Dry Run** and offer only that value. Scan a disposable local folder containing two identical videos, open the group and review one file. Press **Right** to reach **File actions · Dry Run**.
+2. Open **Delete (Dry Run)**. On local POSIX, expect the scan-time byte match and current metadata match to be shown separately. Open **Developer details** and check that the proposed `xbmcvfs.delete` appears as commented source with one operand. Use a filename with double quotes and brackets. Back should return to the final review. Cancel once and check that the Delete row stays selected. Reopen it and choose **Confirm Dry Run**. Expect **No files changed**.
+3. Open **Move (Dry Run)**. Start without a mapping, then pair the synthetic source with an existing holding folder. For a verified POSIX case use an existing destination parent on the same filesystem. Developer details should show commented `xbmcvfs.rename` with the exact source and proposed destination. Repeat with an existing destination, overlapping folder or missing destination parent. Verify **Blocked** and that no exact proposed call appears. Confirming a blocked run should still report **No files changed**.
+4. Repeat from a possible match, a shared library path and a partial scan. Inspect the blocking reasons. On Windows, a missing target remains unverified. On a disposable NAS share, disconnect before the review and verify that the listing and identity checks stop. Check that the file selection, shortlist and fixture digest stay unchanged and neither report includes proposed code or settings.
 
 ### Windows drive and UNC checks
 

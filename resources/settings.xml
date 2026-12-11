@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings version="1">
+  <section id="script.videocopyfinder">
+    <category id="file_actions" label="32234" help="">
+      <group id="1">
+        <setting id="delete_mode" type="string" label="32231" help="32235">
+          <level>0</level>
+          <default>dry-run</default>
+          <constraints>
+            <options><option label="32233">dry-run</option></options>
+          </constraints>
+          <control type="list" format="string"><heading>32231</heading></control>
+        </setting>
+        <setting id="move_mode" type="string" label="32232" help="32235">
+          <level>0</level>
+          <default>dry-run</default>
+          <constraints>
+            <options><option label="32233">dry-run</option></options>
+          </constraints>
+          <control type="list" format="string"><heading>32232</heading></control>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>
