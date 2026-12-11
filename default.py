@@ -40,15 +40,28 @@ def rpc(method, params):
     return r["result"]
 
 
+def video_stream(movie):
+    streams = movie.get("streamdetails")
+    video = streams.get("video") if isinstance(streams, dict) else None
+    return video[0] if isinstance(video, list) and video and isinstance(video[0], dict) else {}
+
+
+def resolution(movie):
+    video = video_stream(movie)
+    width, height = video.get("width"), video.get("height")
+    if type(width) is int and type(height) is int and width > 0 and height > 0:
+        return width, height
+    return None
+
+
 def movie_detail(m):
-    streams = m.get("streamdetails") or {}
-    video = streams.get("video") or []
-    v = video[0] if video and isinstance(video[0], dict) else {}
+    v = video_stream(m)
     pixels = f'{v.get("width")} × {v.get("height")}' if v.get("width") and v.get("height") else tr(32008)
     mins = str(m.get("runtime") // 60) if isinstance(m.get("runtime"), int) and m["runtime"] else tr(32008)
+    codec = plain(v.get("codec") or tr(32008))
     state = (tr(32028) if m.get("playcount") else tr(32029)) if isinstance(m.get("playcount"), int) else tr(32008)
     return tr(32016).format(plain(m.get("title") or tr(32008)),
-                            plain(m.get("year") or tr(32008)), pixels, mins, state,
+                            plain(m.get("year") or tr(32008)), pixels, codec, mins, state,
                             plain(display_path(m.get("display_path", m.get("path")))))
 
 
@@ -85,22 +98,36 @@ def export_private(mode, result, *, roots=(), movies=()):
     save_export(tr(32055), report, save_private_report)
 
 
-def browse_report(title, summary, count, item, choose, redacted, private):
+def browse_report(title, summary, count, item, choose, redacted, private, *, search_text=None, redact_group=None, review=None,
+                  search_label=32085, facets=(), initial=0):
     """Keep the same page, row and action column when returning from dialogs."""
-    page = row = 0
+    page, row = 0, initial
     focus = LIST
-    last = max(0, (count-1)//PAGE_SIZE)
-    actions = ((tr(32047), "redacted"), (tr(32055), "private"), (tr(32059), "back"))
+    query = ""
+    facet = 0
+    visible = list(range(count))
+    primary = ((tr(search_label), "filter") if search_text else
+               (tr(32098), "review") if review else None)
+    actions = ((tr(32047), "redacted"), (tr(32055), "private"))
+    actions = (primary,) + actions if primary else actions + ((tr(32059), "back"),)
+    if redact_group:
+        actions += ((tr(32054), "redact_group"),)
     while True:
+        last = max(0, (len(visible)-1)//PAGE_SIZE)
         start = page * PAGE_SIZE
-        entries = [("entry", i, *item(i)) for i in range(start, min(start+PAGE_SIZE, count))]
+        entries = [("entry", i, *item(i)) for i in visible[start:start+PAGE_SIZE]]
         if not entries:
-            entries = [("empty", 0, tr(32060), tr(32061))]
+            entries = [("empty", 0, tr(32086) if query or facet else tr(32060), tr(32061))]
         if page:
             entries.insert(0, ("previous", 0, tr(32057), tr(32062)))
         if page < last:
             entries.append(("next", 0, tr(32058), tr(32062)))
-        subtitle = summary if not last else f"{summary}  ·  {tr(32063).format(page+1, last+1)}"
+        subtitle = tr(32087).format(len(visible), count, plain(query)) if query else summary
+        if facet:
+            name = tr(facets[facet-1][0])
+            subtitle = f"{subtitle} · {name}" if query else tr(32118).format(len(visible), count, name)
+        if last:
+            subtitle = f"{subtitle}  ·  {tr(32063).format(page+1, last+1)}"
         answer = select_results(ADDON.getAddonInfo("path"), title, subtitle,
                                 [(label, details) for _, _, label, details in entries],
                                 actions, selected=row, focus=focus)
@@ -109,10 +136,47 @@ def browse_report(title, summary, count, item, choose, redacted, private):
         action, row, focus = answer
         if action == "back":
             return
-        if action == "redacted":
+        if action == "review":
+            review()
+        elif action == "filter":
+            text_label = tr(32115 if search_label == 32116 else 32088)
+            choices = [(text_label, "text")]
+            if facets:
+                choices.append((tr(32114), "resolution"))
+            if query or facet:
+                choices.append((tr(32089), "clear"))
+            option = D.select(tr(search_label), [label for label, _ in choices]) if len(choices) > 1 else 0
+            if not 0 <= option < len(choices):
+                continue
+            choice = choices[option][1]
+            if choice == "text":
+                term = D.input(text_label, defaultt=query).strip()
+                if not term:
+                    continue
+                query = term
+            elif choice == "clear":
+                query, facet = "", 0
+            elif choice == "resolution":
+                selected = D.select(tr(32114), [tr(32117)] + [tr(n) for n, _ in facets], preselect=facet)
+                if selected < 0:
+                    continue
+                facet = selected
+            tokens = query.casefold().split()
+            predicate = facets[facet-1][1] if facet else None
+            visible = [i for i in range(count)
+                       if (not predicate or predicate(i))
+                       and (not tokens or all(t in search_text(i).casefold() for t in tokens))]
+            page, row, focus = 0, 0, LIST
+        elif action == "redacted":
             redacted()
         elif action == "private":
             private()
+        elif action == "redact_group":
+            kind, value, _, _ = entries[row]
+            if kind == "entry":
+                redact_group(value)
+            else:
+                D.ok(title, tr(32093))
         else:
             kind, value, _, _ = entries[row]
             if kind == "entry":
@@ -129,15 +193,86 @@ def short_file(path):
     return plain(unquote(ntpath.basename(safe)) or safe)
 
 
-def show_match(title, details, mode, data, sources, match, entries):
+def preview_paths(note, paths):
+    paths = list(dict.fromkeys(plain(display_path(path)) for path in paths if path))
+    if not paths:
+        return note
+    shown = paths[:2]
+    if len(paths) > 2:
+        shown.append(tr(32090).format(len(paths) - 2))
+    return note + "\n\n" + "\n\n".join(shown)
+
+
+def show_match(title, details):
+    D.textviewer(title, details, usemono=False)
+
+
+def browse_review(title, hint, entries, shortlist, *, comparison=None, simulation=False):
+    """In-memory review, never a queue for writes. None is not an actionable ID."""
+    reviewing = entries is None
+    page = row = 0
+    focus = LIST
     while True:
-        action = D.select(title, [tr(32053), tr(32054)])
-        if action < 0:
-            return
-        if action == 0:
-            D.textviewer(title, details, usemono=False)
+        current = list(shortlist.values()) if reviewing else entries
+        last = max(0, (len(current)-1)//PAGE_SIZE)
+        page = min(last, page)
+        start = page * PAGE_SIZE
+        rows = [(key, (tr(32100) + " · " if key in shortlist else "") + label, detail)
+                for key, label, detail in current[start:start+PAGE_SIZE]]
+        if not rows:
+            rows = [(None, tr(32101), tr(32102))]
+        if page:
+            rows.insert(0, ("previous", tr(32057), tr(32062)))
+        if page < last:
+            rows.append(("next", tr(32058), tr(32062)))
+        row = min(row, len(rows)-1)
+        summary = tr(hint).format(len(shortlist))
+        if last:
+            summary += " · " + tr(32063).format(page+1, last+1)
+        if simulation:
+            actions = ((tr(32103), "details"), (tr(32104), None), (tr(32059), "back"))
+        elif reviewing:
+            actions = ((tr(32120), "preview" if shortlist else None), (tr(32103), "details" if shortlist else None), (tr(32059), "back"))
         else:
-            export_report(mode, data, sources, match, entries)
+            actions = ((tr(32098), "review"), (tr(32105), "details"), (tr(32059), "back"))
+        answer = select_results(ADDON.getAddonInfo("path"), title, summary,
+                                [(label, detail) for _,label,detail in rows],
+                                actions, selected=row, focus=focus)
+        if answer is None:
+            return
+        action, row, focus = answer
+        key = rows[row][0]
+        if action == "back":
+            return
+        if action == "details":
+            if not reviewing:
+                show_match(title, comparison)
+            elif isinstance(key, tuple):
+                show_match(title, shortlist[key][2])
+        elif action == "review":
+            browse_review(tr(32098), 32107, None, shortlist)
+        elif action == "preview" and reviewing and not simulation:
+            if not shortlist:
+                D.ok(title, tr(32102))
+                continue
+            options = (tr(32121), tr(32122))
+            choice = D.select(tr(32120), list(options))
+            if choice in (0, 1):
+                # Pass only a snapshot of display records. There is no destination,
+                # filesystem command, executable payload or confirm handler.
+                browse_review(options[choice], 32123, None, dict(shortlist), simulation=True)
+        elif action == "row":
+            if key == "next":
+                page, row = page+1, 1
+            elif key == "previous":
+                page, row = page-1, PAGE_SIZE-1+int(page-1>0)
+            elif isinstance(key, tuple):
+                if simulation:
+                    show_match(title, shortlist[key][2])
+                elif key in shortlist:
+                    del shortlist[key]
+                elif not reviewing:
+                    shortlist[key] = current[start+row-int(page>0)]
 
 
 def quick():
@@ -159,6 +294,7 @@ def quick():
     finally:
         if progress is not None:
             progress.close()
+    shortlist = {}
     index = {m["id"]: m for m in movies}
     categories = [("same_path", 32009), ("same_title_id", 32010), ("title_year_hint", 32011)]
     sources = {m.get("source_type", "other") for m in movies}
@@ -174,37 +310,72 @@ def quick():
 
     def choose(category):
         key, number = categories[category]
-        groups = report[key]
+        groups = sorted(report[key], key=lambda ids: (
+            index[ids[0]]["title"].casefold(), index[ids[0]].get("year") or 0, ids))
+        note = tr(notes[number])
         def item(i):
             ids = groups[i]
-            return tr(32014).format(plain(index[ids[0]]["title"]), len(ids)), tr(notes[number])
+            movie = index[ids[0]]
+            return (tr(32091).format(plain(movie["title"]), movie.get("year") or tr(32008), len(ids)),
+                    preview_paths(note, (index[j].get("display_path") for j in ids)))
         def group(i):
-            ids = groups[i]
-            show_match(tr(number), "\n\n".join(movie_detail(index[j]) for j in ids),
-                       "quick", export_data, sources, key, len(ids))
+            entries = []
+            for j in groups[i]:
+                movie = index[j]
+                detail = movie_detail(movie) + "\n\n" + note
+                # Rows are library entries, including entries for the same path.
+                title = short_file(movie.get("display_path")) or plain(movie["title"]) or tr(32008)
+                entries.append((("movie", j), title, detail))
+            browse_review(tr(number), 32106, entries, shortlist,
+                          comparison=note + "\n\n" + "\n\n".join(e[2] for e in entries))
+        def searchable(i):
+            return " ".join(f'{index[j]["title"]} {index[j].get("year") or ""}' for j in groups[i])
+        def known(i):
+            return {r for j in groups[i] if (r := resolution(index[j]))}
         browse_report(tr(number), tr(32072).format(len(groups)), len(groups),
-                      item, group, redacted, private)
+                      item, group, redacted, private, search_text=searchable, search_label=32119,
+                      facets=((32110, lambda i: len(known(i)) > 1),
+                              (32111, lambda i: any(h >= 1080 for _, h in known(i))),
+                              (32112, lambda i: any(h >= 2160 for _, h in known(i)))),
+                      redact_group=lambda i: export_report("quick", export_data, sources, key, len(groups[i])))
 
-    browse_report(tr(32001), tr(32013).format(len(movies)), len(categories),
+    browse_report(tr(32001), tr(32094).format(len(movies)), len(categories),
                   lambda i: (f"{tr(categories[i][1])} ({len(report[categories[i][0]])})",
-                             tr(notes[categories[i][1]])), choose, redacted, private)
+                             tr(32078) + "\n\n" + tr(notes[categories[i][1]])), choose, redacted, private,
+                  review=lambda: browse_review(tr(32098), 32107, None, shortlist),
+                  initial=next((i for i, (key, _) in enumerate(categories) if report[key]), 0))
+
+
+def choose_roots():
+    roots = []
+    focus = 0
+    while True:
+        actions = [tr(32080)] + ([tr(32081).format(len(roots))] if roots else [])
+        paths = [plain(display_path(p)) for p in roots]
+        selected = D.select(tr(32079).format(len(roots)), actions + paths, preselect=focus)
+        if selected < 0:
+            return []
+        if selected == 1 and roots:
+            return roots
+        if selected == 0:
+            source = pick_folder(D, KodiIO(), tr(32017), scan_label=tr(32073),
+                                 up_label=tr(32074), unavailable_label=tr(32075),
+                                 browse_sources_label=tr(32076), browse_drives_label=tr(32077))
+            if source and source not in roots:
+                roots.append(source)
+                focus = 1
+            else:
+                focus = 0
+        elif selected < len(actions) + len(paths):
+            i = selected - len(actions)
+            if D.yesno(tr(32079).format(len(roots)), tr(32082).format(paths[i])):
+                del roots[i]
+            focus = min(selected, len(roots)+1) if roots else 0
 
 
 def full():
-    roots = []
-    while True:
-        source = pick_folder(D, KodiIO(), tr(32017), scan_label=tr(32073),
-                             up_label=tr(32074), unavailable_label=tr(32075),
-                             browse_sources_label=tr(32076), browse_drives_label=tr(32077))
-        if not source:
-            break
-        if source not in roots:
-            roots.append(source)
-        if not D.yesno(tr(32002), tr(32018)):
-            break
+    roots = choose_roots()
     if not roots:
-        return
-    if not D.yesno(tr(32002), tr(32019).format("\n".join(plain(display_path(p)) for p in roots))):
         return
 
     progress = xbmcgui.DialogProgress()
@@ -219,6 +390,7 @@ def full():
     finally:
         progress.close()
     label = tr({"complete": 32023, "partial": 32024, "cancelled": 32025}[result["state"]])
+    shortlist = {}
     groups, possible = result["groups"], result["possible"]
     summary = tr(32026).format(label, result["found"], result["hashed"],
                               len(groups), result["warning_count"])
@@ -235,51 +407,73 @@ def full():
     def private():
         export_private("full", result, roots=roots)
 
+    def readable_size(size):
+        for unit, scale in (("GiB", 2**30), ("MiB", 2**20), ("KiB", 2**10)):
+            if size >= scale:
+                return tr(32095).format(size / scale, unit, size)
+        return tr(32096).format(size)
+
     def exact_list():
         def item(i):
             g = groups[i]
             return (tr(32030).format(short_file(g["paths"][0]), len(g["paths"]), g["size"]),
-                    tr(32067) + "\n\n" + plain(g["paths"][0]))
+                    preview_paths(tr(32067), g["paths"]))
         def detail(i):
             g = groups[i]
-            details = f'SHA-256: {g["sha256"]}\n\n' + "\n".join(plain(path) for path in g["paths"])
-            show_match(tr(32003), details, "full", export_data, sources, "exact", len(g["paths"]))
+            size = readable_size(g["size"])
+            entries = [(("exact", i, j), short_file(path), f"{plain(path)}\n{size}\n\n{tr(32067)}")
+                       for j, path in enumerate(g["paths"])]
+            browse_review(tr(32003), 32106, entries, shortlist, comparison=
+                          tr(32097).format(size) + "\n\n" + "\n\n".join(
+                              plain(path) for path in g["paths"]) + f'\n\nSHA-256: {g["sha256"]}')
         browse_report(tr(32003), tr(32072).format(len(groups)), len(groups),
-                      item, detail, redacted, private)
+                      item, detail, redacted, private, search_label=32116,
+                      search_text=lambda i: " ".join(groups[i]["paths"]),
+                      redact_group=lambda i: export_report("full", export_data, sources, "exact", len(groups[i]["paths"])))
 
     def possible_list():
         def item(i):
             g = possible[i]
             year = str(g["year"]) if g["year"] else tr(32045)
-            return tr(32041).format(plain(g["title"]), year, len(g["files"])), tr(32042 if g["year"] else 32043)
+            return (tr(32041).format(plain(g["title"]), year, len(g["files"])),
+                    preview_paths(tr(32042 if g["year"] else 32043), (p for p, _ in g["files"])))
         def detail(i):
             g = possible[i]
-            details = "\n".join(tr(32046).format(plain(path), size) for path, size in g["files"])
-            show_match(tr(32040), item(i)[1] + "\n\n" + details, "full", export_data, sources,
-                       "filename_year" if g["year"] else "filename_no_year", len(g["files"]))
+            entries = [(("possible", i, j), short_file(path), f"{plain(path)}\n{readable_size(size)}\n\n{tr(32042 if g['year'] else 32043)}")
+                       for j, (path, size) in enumerate(g["files"])]
+            browse_review(tr(32040), 32106, entries, shortlist, comparison=
+                          tr(32042 if g["year"] else 32043) + "\n\n" + "\n\n".join(e[2] for e in entries))
         browse_report(tr(32040), tr(32072).format(len(possible)), len(possible),
-                      item, detail, redacted, private)
+                      item, detail, redacted, private, search_label=32116,
+                      search_text=lambda i: possible[i]["title"] + " " + " ".join(p for p, _ in possible[i]["files"]),
+                      redact_group=lambda i: export_report("full", export_data, sources,
+                          "filename_year" if possible[i]["year"] else "filename_no_year", len(possible[i]["files"])))
 
+    scope = tr(32083).format(len(roots))
     def warnings_list():
         warnings = "\n".join(f"{plain(path)}: {tr(reasons[reason])}" for path,reason in result["warnings"])
         if result["warning_count"] > len(result["warnings"]):
             warnings += "\n" + tr(32031)
-        D.textviewer(tr(32027), summary + "\n\n" + (warnings or tr(32071)), usemono=False)
+        D.textviewer(tr(32027), summary + "\n\n" + scope + "\n" + "\n".join(plain(display_path(p)) for p in roots) + "\n\n" + (warnings or tr(32071)), usemono=False)
 
     options = (
         (tr(32068).format(len(groups)), tr(32067)),
         (tr(32039).format(len(possible)), tr(32069)),
-        (tr(32027), tr(32070)),
+        (tr(32027), scope + "\n\n" + tr(32070)),
     )
     browse_report(tr(32002), summary, len(options), options.__getitem__,
-                  lambda i: (exact_list, possible_list, warnings_list)[i](), redacted, private)
+                  lambda i: (exact_list, possible_list, warnings_list)[i](), redacted, private,
+                  review=lambda: browse_review(tr(32098), 32107, None, shortlist),
+                  initial=0 if groups else 1 if possible else 2 if result["warning_count"] else 0)
 
 
 def main():
+    selected = 0
     while True:
-        i = D.select(tr(32000), [tr(32001), tr(32002)])
+        i = D.select(tr(32000), [tr(32001), tr(32002)], preselect=selected)
         if i < 0:
             return
+        selected = i
         [quick, full][i]()
 
 

@@ -2,7 +2,7 @@
 
 ## Scan modes
 
-- **Library quick scan:** page through indexed movies with Kodi JSON-RPC. Show multiple entries for one path, different paths for the same typed IMDb or TMDb ID, and lower-confidence title/year hints. Do not edit the Kodi database or library. Protect editions, versions, and extras; incomplete metadata must be labeled.
+- **Scan Kodi Movie Library:** page through indexed movies with Kodi JSON-RPC. Show multiple entries for one path, different paths for the same typed IMDb or TMDb ID, and lower-confidence title/year hints. Do not edit the Kodi database or library. Protect editions, versions, and extras; incomplete metadata must be labeled.
 - **Full file scan:** only inspect user-selected local or network roots. Include recognizable video files not present in the indexed library. Enumerate through Kodi VFS, group by size first, then stream a full SHA-256 only for viable byte-match candidates. Fast matches and hashes must be different findings. Detect changes during verification; report cancellations, inaccessible files, partial scans, and unsupported sources distinctly. Do not infer that an unreachable path is missing.
 - Preserve case unless the filesystem identity can be established safely. Treat aliases and hard links conservatively; do not equate two visible paths with recoverable disk space. Never hash streams, plugin URLs, or archives as ordinary files.
 

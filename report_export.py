@@ -55,7 +55,7 @@ def make_report(mode, data, *, sources=(), versions=("", ""), match=None, entrie
     source_names = sorted({SOURCE_NAMES.get(s, "Other/unknown") for s in sources if isinstance(s,str)})
     lines = ["Video Copy Finder - redacted test report",
              f"Add-on: {_version(versions[0])} | Kodi: {_version(versions[1])}",
-             "Scan: " + ("Quick Scan" if quick else "Full Scan"),
+             "Scan: " + ("Scan Kodi Movie Library" if quick else "Scan Selected Folders"),
              "Sources: " + (", ".join(source_names) or "Unknown"),
              "Status: " + STATUSES.get(data.get("state"), "Unknown")]
     fields = (("Movies checked","movies"),("Shared-path groups","same_path"),
@@ -156,8 +156,8 @@ def _movie_entry(movie):
 def make_private_report(mode, data, *, roots=(), movies=(), versions=("", "")):
     """Serialize all retained groups (not a whole filesystem inventory).
 
-    For a Full Scan, pass the scan result and selected roots. For a Quick
-    Scan, pass the classified match groups and the Kodi movie records.
+    For a folder scan, pass the scan result and selected roots. For a library
+    scan, pass the classified match groups and the Kodi movie records.
     """
     output = {
         "report": "Video Copy Finder - private local report",
@@ -172,11 +172,11 @@ def make_private_report(mode, data, *, roots=(), movies=(), versions=("", "")):
         for kind in _QUICK_KINDS:
             for ids in data[kind]:
                 groups.append(_report_group(kind, [_movie_entry(movie_index[i]) for i in ids]))
-        output.update(scan="Quick Scan", status="Complete",
+        output.update(scan="Scan Kodi Movie Library", status="Complete",
                       summary={"movies_checked": len(movie_index),
                                **{kind: len(data[kind]) for kind in _QUICK_KINDS}},
                       notes=["Library matches are metadata clues, not proof of identical files.",
-                             "Quick Scan does not read file sizes or media contents."])
+                             "The library scan does not read file sizes or media contents."])
     elif mode == "full":
         for group in data["groups"]:
             groups.append(_report_group("exact", [
@@ -189,7 +189,7 @@ def make_private_report(mode, data, *, roots=(), movies=(), versions=("", "")):
             ], title=group["title"], year=group["year"]))
         warnings = [{"path": private_path(path), "code": code,
                      "reason": WARNINGS.get(code, "Other warning")} for path, code in data["warnings"]]
-        output.update(scan="Full Scan", status=STATUSES.get(data["state"], "Unknown"),
+        output.update(scan="Scan Selected Folders", status=STATUSES.get(data["state"], "Unknown"),
                       roots=[private_path(path) for path in roots],
                       summary={"video_files_found": data["found"], "files_hashed": data["hashed"],
                                "bytes_read_for_hashing": data["read_bytes"], "verified_groups": len(data["groups"]),
