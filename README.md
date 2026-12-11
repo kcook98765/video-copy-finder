@@ -6,15 +6,18 @@ This preview scans, compares and simulates file actions. It leaves media files, 
 
 See the [first-release scope](docs/read-only-scope.md) and [development issues](https://github.com/kcook98765/video-copy-finder/issues). For a test ZIP and current limits, see the [tester guide](docs/testing.md).
 
-## Watch the 0.1.7 walkthrough
+## Watch the 0.1.14 walkthrough
 
-[![Play the Video Copy Finder 0.1.7 walkthrough on YouTube](docs/screenshots/scan-choices-017.png)](https://youtu.be/MZbU5WX9avg)
+[![Play the Video Copy Finder 0.1.14 walkthrough on YouTube](docs/screenshots/walkthrough-014.png)](https://youtu.be/Vi4XaTD23Fo)
 
-[Watch on YouTube (1:17, captioned)](https://youtu.be/MZbU5WX9avg). The demo uses a fictional library on Kodi 21.3. It shows the two scan modes, filtering and comparing matches, and rehearsing a move with **Confirm** disabled.
+[Watch on YouTube (2:48, captioned)](https://youtu.be/Vi4XaTD23Fo). The walkthrough uses a fictional collection in disposable Kodi 22 Piers. It shows the simpler scan and review screens. Delete and Move are Dry Run only; they do not change any files or library entries.
 
-- [0:16 — Filter the library results](https://youtu.be/MZbU5WX9avg?t=16)
-- [0:33 — Review the shortlist and preview a move](https://youtu.be/MZbU5WX9avg?t=33)
-- [0:47 — Choose which folders to scan](https://youtu.be/MZbU5WX9avg?t=47)
+- [0:59 — Compare two files side by side](https://youtu.be/Vi4XaTD23Fo?t=59)
+- [1:30 — Review a Delete Dry Run](https://youtu.be/Vi4XaTD23Fo?t=90)
+- [2:07 — See why a Move Dry Run stops without a holding folder](https://youtu.be/Vi4XaTD23Fo?t=127)
+
+[Older 0.1.7 walkthrough](https://youtu.be/MZbU5WX9avg) (previous interface).
+
 
 ## How the report matches videos
 
