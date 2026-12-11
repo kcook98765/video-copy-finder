@@ -2,9 +2,13 @@
 from contextlib import contextmanager
 import os
 import re
+import stat
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 import xbmcvfs
+
+from folder_inspection import Entry, InspectionError, network_name
+import windows_inspection
 
 NETWORK = {"smb", "nfs"}
 SEPARATORS = re.compile(r"[/\\]")
@@ -35,7 +39,134 @@ def _safe_name(name):
             and not SEPARATORS.search(decoded) and not any(c in decoded for c in ("\x00", "?", "#")))
 
 
+def _stamp(st):
+    return (st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_dev, st.st_ino, st.st_mode)
+
+
+@contextmanager
+def _local_directory(path):
+    """Pin each component, opening it relative to the previous directory."""
+    if (path.namespace != ("local",) or not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY")
+            or os.scandir not in os.supports_fd or os.open not in os.supports_dir_fd
+            or os.access not in os.supports_dir_fd):
+        raise InspectionError("unsupported")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open("/", flags)
+    ancestry = []
+    try:
+        root = os.fstat(fd)
+        ancestry.append((root.st_dev, root.st_ino))
+        for part in path.raw_parts:
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+            info = os.fstat(fd)
+            ancestry.append((info.st_dev, info.st_ino))
+        yield fd, tuple(ancestry)
+    finally:
+        os.close(fd)
+
+
+def _network_stamp(path, kind):
+    st = xbmcvfs.Stat(path)
+    mode = st.st_mode()
+    expected = stat.S_ISDIR if kind == "directory" else stat.S_ISREG
+    size = st.st_size()
+    if not expected(mode) or type(size) is not int or size < 0:
+        raise InspectionError("unavailable")
+    return (size, st.st_mtime(), st.st_ctime(), mode)
+
+
 class KodiIO:
+    def __init__(self, show_hidden=lambda: False):
+        self.show_hidden = show_hidden
+
+    def local_ancestry(self, path, check=lambda: None):
+        if path.windows and os.name == "nt":
+            return windows_inspection.ancestry(path, check)
+        with _local_directory(path) as (_, ancestry):
+            return ancestry
+
+    def inspect(self, path, limit, check, *, expected=None):
+        """Return a bounded metadata snapshot and a fixed stopping reason."""
+        if path.windows and os.name == "nt":
+            return windows_inspection.inspect(path, limit, check, expected)
+        entries = []
+        reason = ""
+        if not path.remote:
+            with _local_directory(path) as (fd, ancestry):
+                before = (ancestry, _stamp(os.fstat(fd)))
+                with os.scandir(fd) as listing:
+                    for item in listing:
+                        check()
+                        if len(entries) == limit:
+                            reason = "limit"
+                            break
+                        if not all(c.isprintable() for c in item.name):
+                            reason = "unsafe"
+                            break
+                        try:
+                            st = item.stat(follow_symlinks=False)
+                            if stat.S_ISDIR(st.st_mode):
+                                kind = "directory"
+                            elif stat.S_ISREG(st.st_mode):
+                                if not os.access(item.name, os.R_OK, dir_fd=fd, follow_symlinks=False):
+                                    reason = "unavailable"
+                                    break
+                                kind = "file"
+                            else:
+                                entries.append(Entry(item.name, item.name, "unknown", (0,)))
+                                reason = "unsafe"
+                                break
+                            entries.append(Entry(item.name, item.name, kind, _stamp(st)))
+                        except OSError:
+                            reason = "unavailable"
+                            break
+                if before[1] != _stamp(os.fstat(fd)):
+                    reason = reason or "changed"
+            return before, tuple(sorted(entries, key=lambda e: e.name)), reason
+
+        base = path.path.rstrip("/") + "/"
+        try:
+            if not xbmcvfs.exists(base):
+                raise InspectionError("unavailable")
+            before = _network_stamp(base, "directory")
+            dirs, files = xbmcvfs.listdir(base)
+            check()
+            if not (dirs or files):
+                # Kodi's VFS can return two empty lists for a failed request.
+                raise InspectionError("empty_network")
+            if len(dirs) + len(files) > limit:
+                # VFS listdir has no streaming interface. Do not copy the response.
+                return before, (), "limit"
+            seen = set()
+            for kind, names in (("directory", dirs), ("file", files)):
+                for raw in names:
+                    check()
+                    name = network_name(raw)
+                    key = path.key(name)
+                    if key in seen:
+                        raise InspectionError("ambiguous")
+                    seen.add(key)
+                    valid = path.child(name, raw).path + ("/" if kind == "directory" else "")
+                    if not xbmcvfs.exists(valid):
+                        raise InspectionError("unavailable")
+                    stamp = _network_stamp(valid, kind)
+                    entries.append(Entry(name, raw, kind, stamp))
+            if not xbmcvfs.exists(base):
+                raise InspectionError("unavailable")
+            if before != _network_stamp(base, "directory"):
+                reason = "changed"
+            elif not self.show_hidden():
+                reason = "visibility"
+        except InterruptedError:
+            raise
+        except (OSError, RuntimeError, ValueError) as error:
+            if not entries:
+                raise
+            reason = error.args[0] if isinstance(error, InspectionError) else "unavailable"
+        return before, tuple(sorted(entries, key=lambda e: e.name)), reason
+
     def listdir(self, path):
         if not _check(path):
             directories, files = [], []

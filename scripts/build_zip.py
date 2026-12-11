@@ -7,14 +7,17 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ("LICENSE.txt", "COPYRIGHT.txt", "addon.xml", "default.py", "matcher.py", "quick_scan.py", "full_scan.py",
          "kodi_io.py", "paths.py", "filename_hints.py", "report_export.py",
-         "folder_picker.py", "results_ui.py", "resources/skins/Default/1080i/VideoCopyFinderResults.xml",
+         "folder_picker.py", "folder_inspection.py", "windows_inspection.py", "windows_metadata.py",
+         "review_ui.py", "results_ui.py", "file_views.py", "dry_run.py", "resources/settings.xml",
+         "resources/skins/Default/1080i/VideoCopyFinderResults.xml",
          "resources/skins/Default/media/vcf-solid.png", "resources/language/resource.language.en_gb/strings.po")
 
 
 def main():
     addon = ET.parse(ROOT / "addon.xml").getroot()
     addon_id = addon.attrib["id"]
-    assert addon_id == "script.videocopyfinder"
+    if addon_id != "script.videocopyfinder":
+        raise ValueError("Unexpected add-on ID")
     screenshots = tuple(node.text for node in
                         addon.findall("./extension[@point='xbmc.addon.metadata']/assets/screenshot"))
     if len(set(screenshots)) != len(screenshots) or any(

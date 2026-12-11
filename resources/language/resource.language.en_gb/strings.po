@@ -9,27 +9,27 @@ msgid "Video Copy Finder"
 msgstr ""
 
 msgctxt "#32001"
-msgid "Scan Kodi Movie Library"
+msgid "Scan Kodi library"
 msgstr ""
 
 msgctxt "#32002"
-msgid "Scan Selected Folders"
+msgid "Scan selected folders"
 msgstr ""
 
 msgctxt "#32003"
-msgid "Verified identical bytes"
+msgid "Identical files"
 msgstr ""
 
 msgctxt "#32005"
-msgid "Reading Kodi movie entries…"
+msgid "Reading Kodi’s indexed movies…"
 msgstr ""
 
 msgctxt "#32006"
-msgid "Scan cancelled. No changes were made."
+msgid "Library scan cancelled."
 msgstr ""
 
 msgctxt "#32007"
-msgid "The Kodi library scan could not finish. No changes were made."
+msgid "Could not finish reading the Kodi library."
 msgstr ""
 
 msgctxt "#32008"
@@ -37,15 +37,15 @@ msgid "Unknown"
 msgstr ""
 
 msgctxt "#32009"
-msgid "Same library path"
+msgid "Same file listed more than once"
 msgstr ""
 
 msgctxt "#32010"
-msgid "Same movie ID"
+msgid "Likely same movie"
 msgstr ""
 
 msgctxt "#32011"
-msgid "Title and year hints"
+msgid "Possible match · title and year"
 msgstr ""
 
 msgctxt "#32012"
@@ -61,11 +61,11 @@ msgid "{} · {} entries"
 msgstr ""
 
 msgctxt "#32016"
-msgid "{} ({})\nVideo: {} · Codec: {} · Runtime: {} min · {}\n{}"
+msgid "{} ({})\nVideo: {} · Codec: {} · Runtime: {} min · {}"
 msgstr ""
 
 msgctxt "#32017"
-msgid "Choose a local or NAS folder to scan"
+msgid "Choose a folder"
 msgstr ""
 
 msgctxt "#32018"
@@ -77,15 +77,15 @@ msgid "Read these folders and hash equal-size video candidates? No media will be
 msgstr ""
 
 msgctxt "#32020"
-msgid "Opening selected folders…"
+msgid "Reading selected folders…"
 msgstr ""
 
 msgctxt "#32021"
-msgid "Inspecting video folders · {} entries checked"
+msgid "Checking folders · {} entries"
 msgstr ""
 
 msgctxt "#32022"
-msgid "Verifying file bytes · {} of {} candidates"
+msgid "Comparing file contents · {} of {}"
 msgstr ""
 
 msgctxt "#32023"
@@ -93,7 +93,7 @@ msgid "Complete"
 msgstr ""
 
 msgctxt "#32024"
-msgid "Partial"
+msgid "Incomplete"
 msgstr ""
 
 msgctxt "#32025"
@@ -101,11 +101,11 @@ msgid "Cancelled"
 msgstr ""
 
 msgctxt "#32026"
-msgid "{} · {} videos · {} hashed · {} matching groups · {} warnings"
+msgid "{} · {} videos · {} compared · {} identical groups · {} warnings"
 msgstr ""
 
 msgctxt "#32027"
-msgid "Scan overview and warnings"
+msgid "Scan details and warnings"
 msgstr ""
 
 msgctxt "#32028"
@@ -117,39 +117,39 @@ msgid "Unwatched"
 msgstr ""
 
 msgctxt "#32030"
-msgid "{} · {} paths · {:,} bytes each"
+msgid "{} · {} files · {:,} bytes each"
 msgstr ""
 
 msgctxt "#32031"
-msgid "Additional warnings were not listed."
+msgid "There are more warnings than shown here."
 msgstr ""
 
 msgctxt "#32032"
-msgid "Scan entry limit reached"
+msgid "Reached the scan’s entry limit."
 msgstr ""
 
 msgctxt "#32033"
-msgid "Folder depth limit reached"
+msgid "Reached the scan’s folder depth limit."
 msgstr ""
 
 msgctxt "#32034"
-msgid "Folder unavailable or cannot be verified"
+msgid "Could not read or verify this folder."
 msgstr ""
 
 msgctxt "#32035"
-msgid "File could not be inspected"
+msgid "Could not read this file."
 msgstr ""
 
 msgctxt "#32036"
-msgid "File changed before verification"
+msgid "The file changed before it could be compared."
 msgstr ""
 
 msgctxt "#32037"
-msgid "File changed or could not be read completely"
+msgid "The file changed or could not be read completely."
 msgstr ""
 
 msgctxt "#32038"
-msgid "Read failed"
+msgid "Could not read the file contents."
 msgstr ""
 
 msgctxt "#32039"
@@ -157,7 +157,7 @@ msgid "Possible matches ({})"
 msgstr ""
 
 msgctxt "#32040"
-msgid "Possible matches · filenames only"
+msgid "Possible match · filename"
 msgstr ""
 
 msgctxt "#32041"
@@ -165,11 +165,11 @@ msgid "{} ({}) · {} paths"
 msgstr ""
 
 msgctxt "#32042"
-msgid "The filenames suggest the same title and year. This is not a byte match or a quality recommendation."
+msgid "Similar filenames and year. Contents may differ."
 msgstr ""
 
 msgctxt "#32043"
-msgid "The filenames suggest the same title. A release year is missing. Treat this as a weak hint, not a confirmed duplicate."
+msgid "Similar filenames with no reliable year. Contents may differ."
 msgstr ""
 
 msgctxt "#32044"
@@ -185,15 +185,15 @@ msgid "{} · {:,} bytes"
 msgstr ""
 
 msgctxt "#32047"
-msgid "Export redacted test report"
+msgid "Shareable report (no paths)"
 msgstr ""
 
 msgctxt "#32048"
-msgid "Redacted report preview"
+msgid "Shareable report preview"
 msgstr ""
 
 msgctxt "#32049"
-msgid "Save the previewed report as a new text file? No media or library entries will be changed."
+msgid "Save this report as a new text file?"
 msgstr ""
 
 msgctxt "#32050"
@@ -201,11 +201,11 @@ msgid "Choose a writable local folder or USB drive"
 msgstr ""
 
 msgctxt "#32051"
-msgid "Could not save the report. Choose a writable local folder or USB drive. Direct Kodi network destinations are not supported for export."
+msgid "Could not save the report. Choose a writable local folder or USB drive."
 msgstr ""
 
 msgctxt "#32052"
-msgid "Report saved as {} in the folder you selected. Nothing was uploaded."
+msgid "Saved {} in the folder you chose."
 msgstr ""
 
 msgctxt "#32053"
@@ -213,15 +213,15 @@ msgid "View match details"
 msgstr ""
 
 msgctxt "#32054"
-msgid "Export redacted report for this match"
+msgid "Shareable report for this match"
 msgstr ""
 
 msgctxt "#32055"
-msgid "Export private report with paths"
+msgid "Private report (includes paths)"
 msgstr ""
 
 msgctxt "#32056"
-msgid "Save a complete JSON report for your own use? It includes filenames, folder paths, and possibly NAS names. Do not post it publicly. Use the redacted report when sharing."
+msgid "Save a private JSON report? It includes filenames, paths and possibly NAS names. Use the shareable report for anything you post."
 msgstr ""
 
 msgctxt "#32057"
@@ -241,7 +241,7 @@ msgid "No matches in this section"
 msgstr ""
 
 msgctxt "#32061"
-msgid "Back returns to the overview. The report export is still available."
+msgid "Press Back for the overview."
 msgstr ""
 
 msgctxt "#32062"
@@ -253,31 +253,31 @@ msgid "Page {} of {}"
 msgstr ""
 
 msgctxt "#32064"
-msgid "Multiple library entries refer to the same path. This is not multiple stored copies."
+msgid "Multiple Kodi entries point to one path."
 msgstr ""
 
 msgctxt "#32065"
-msgid "The entries share an IMDb or TMDb movie ID. This does not prove identical file bytes."
+msgid "Same movie ID in Kodi. Editions and file contents may differ."
 msgstr ""
 
 msgctxt "#32066"
-msgid "The titles and years agree, but there is no shared ID. Review before drawing conclusions."
+msgid "Title and year match. The file contents were not compared."
 msgstr ""
 
 msgctxt "#32067"
-msgid "These whole files have identical size and SHA-256. Select a row to see every path."
+msgid "The scan found matching file bytes."
 msgstr ""
 
 msgctxt "#32068"
-msgid "Verified identical files ({})"
+msgid "Identical files ({})"
 msgstr ""
 
 msgctxt "#32069"
-msgid "Filename clues only. Different formats or transfers may have different quality and contents."
+msgid "Similar filenames. Review the files to check what matches."
 msgstr ""
 
 msgctxt "#32070"
-msgid "See what was skipped when a scan is partial, or review the scan totals."
+msgid "See totals and which folders or files could not be checked."
 msgstr ""
 
 msgctxt "#32071"
@@ -285,11 +285,11 @@ msgid "No warnings recorded."
 msgstr ""
 
 msgctxt "#32072"
-msgid "{} match groups"
+msgid "{} matches · OK shows files"
 msgstr ""
 
 msgctxt "#32073"
-msgid "Scan this folder"
+msgid "Use this folder"
 msgstr ""
 
 msgctxt "#32074"
@@ -297,39 +297,39 @@ msgid "Up one level"
 msgstr ""
 
 msgctxt "#32075"
-msgid "Could not browse this folder. Select another directory or check the share."
+msgid "Could not open this folder. Check the share or choose another."
 msgstr ""
 
 msgctxt "#32076"
-msgid "Browse Kodi video sources"
+msgid "Kodi video sources"
 msgstr ""
 
 msgctxt "#32077"
-msgid "Browse drives and network locations"
+msgid "Drives and network folders"
 msgstr ""
 
 msgctxt "#32078"
-msgid "Scope: all movies indexed in this Kodi profile. Folders chosen for Scan Selected Folders do not limit this scan."
+msgid "Check all movies indexed in this Kodi profile."
 msgstr ""
 
 msgctxt "#32079"
-msgid "Scan Selected Folders · {} folders selected"
+msgid "Scan only these folders and their subfolders"
 msgstr ""
 
 msgctxt "#32080"
-msgid "Add folder to this scan…"
+msgid "Add another folder…"
 msgstr ""
 
 msgctxt "#32081"
-msgid "Start read-only scan ({})"
+msgid "Scan {} selected folder(s)"
 msgstr ""
 
 msgctxt "#32082"
-msgid "Remove this folder from this scan only? Nothing on disk will change.\n\n{}"
+msgid "Remove from this scan · {}"
 msgstr ""
 
 msgctxt "#32083"
-msgid "Scope: {} selected folder(s), including subfolders. The Kodi library was not searched."
+msgid "Checked {} selected folder(s) and their subfolders."
 msgstr ""
 
 msgctxt "#32084"
@@ -357,7 +357,7 @@ msgid "Clear filter"
 msgstr ""
 
 msgctxt "#32090"
-msgid "+ {} more paths · OK for all paths"
+msgid "+ {} more · OK shows files"
 msgstr ""
 
 msgctxt "#32091"
@@ -373,7 +373,7 @@ msgid "Highlight a matching group before exporting it."
 msgstr ""
 
 msgctxt "#32094"
-msgid "Entire Kodi movie library · {} movie entries"
+msgid "Entire Kodi movie library · {} entries checked"
 msgstr ""
 
 msgctxt "#32095"
@@ -389,39 +389,31 @@ msgid "Size per file: {}"
 msgstr ""
 
 msgctxt "#32098"
-msgid "Review shortlist"
+msgid "Shortlist"
 msgstr ""
 
 msgctxt "#32100"
-msgid "Marked"
+msgid "On shortlist"
 msgstr ""
 
 msgctxt "#32101"
-msgid "No entries marked"
+msgid "Your shortlist is empty"
 msgstr ""
 
 msgctxt "#32102"
-msgid "Return to a match group and press OK on any copy you want to review."
-msgstr ""
-
-msgctxt "#32103"
-msgid "View selected entry details"
-msgstr ""
-
-msgctxt "#32104"
-msgid "Confirm (disabled in preview)"
+msgid "Highlight a file in a match and choose Mark / unmark."
 msgstr ""
 
 msgctxt "#32105"
-msgid "View full comparison"
+msgid "Compare all files"
 msgstr ""
 
 msgctxt "#32106"
-msgid "{} marked in this scan · OK to mark or unmark"
+msgid "OK reviews the highlighted file · {} on shortlist"
 msgstr ""
 
 msgctxt "#32107"
-msgid "{} marked · OK to unmark · Preview only; no files will change"
+msgid "{} on shortlist · OK reviews the highlighted file"
 msgstr ""
 
 msgctxt "#32110"
@@ -461,17 +453,565 @@ msgid "Filter by title, year or resolution"
 msgstr ""
 
 msgctxt "#32120"
-msgid "Preview an action"
+msgid "Review file"
 msgstr ""
 
-msgctxt "#32121"
-msgid "Move to holding folder (simulation)"
+msgctxt "#32124"
+msgid "See nearby files"
 msgstr ""
 
-msgctxt "#32122"
-msgid "Delete (simulation)"
+msgctxt "#32125"
+msgid "Preview a move (no files moved)"
 msgstr ""
 
-msgctxt "#32123"
-msgid "{} marked entries · Simulation only; no files will change"
+msgctxt "#32126"
+msgid "Holding folders"
+msgstr ""
+
+msgctxt "#32127"
+msgid "Pair a source with a holding folder"
+msgstr ""
+
+msgctxt "#32128"
+msgid "{} → {}"
+msgstr ""
+
+msgctxt "#32129"
+msgid "Forget this mapping?\n{}"
+msgstr ""
+
+msgctxt "#32130"
+msgid "Choose the source folder"
+msgstr ""
+
+msgctxt "#32131"
+msgid "Choose a holding folder"
+msgstr ""
+
+msgctxt "#32132"
+msgid "This session can hold up to 32 source mappings."
+msgstr ""
+
+msgctxt "#32133"
+msgid "Reached the entry limit."
+msgstr ""
+
+msgctxt "#32134"
+msgid "Reached the folder depth limit."
+msgstr ""
+
+msgctxt "#32135"
+msgid "Could not read a folder or file."
+msgstr ""
+
+msgctxt "#32136"
+msgid "Found a link, an unsafe entry or an unsupported location."
+msgstr ""
+
+msgctxt "#32137"
+msgid "This platform cannot safely inspect the local folder without following links."
+msgstr ""
+
+msgctxt "#32138"
+msgid "The folder or a file changed during the check."
+msgstr ""
+
+msgctxt "#32139"
+msgid "Kodi gave no entries for this share. It could be empty or offline."
+msgstr ""
+
+msgctxt "#32140"
+msgid "Could not tell which path or mapping to use."
+msgstr ""
+
+msgctxt "#32141"
+msgid "Could not confirm the selected video in this folder."
+msgstr ""
+
+msgctxt "#32142"
+msgid "Subtitles"
+msgstr ""
+
+msgctxt "#32143"
+msgid "NFO files"
+msgstr ""
+
+msgctxt "#32144"
+msgid "Artwork"
+msgstr ""
+
+msgctxt "#32145"
+msgid "Possible extras"
+msgstr ""
+
+msgctxt "#32146"
+msgid "Other videos"
+msgstr ""
+
+msgctxt "#32147"
+msgid "Subfolders"
+msgstr ""
+
+msgctxt "#32148"
+msgid "Possible extras folders"
+msgstr ""
+
+msgctxt "#32149"
+msgid "Other or skipped items"
+msgstr ""
+
+msgctxt "#32150"
+msgid "Stopped at the limit"
+msgstr ""
+
+msgctxt "#32151"
+msgid "Unverified"
+msgstr ""
+
+msgctxt "#32152"
+msgid "Choose a copy to keep…"
+msgstr ""
+
+msgctxt "#32153"
+msgid "None selected"
+msgstr ""
+
+msgctxt "#32154"
+msgid "Selected file\n{}"
+msgstr ""
+
+msgctxt "#32155"
+msgid "Copy to keep (optional)\n{}"
+msgstr ""
+
+msgctxt "#32156"
+msgid "Kodi lists this same path more than once. A move preview is unavailable for a shared path."
+msgstr ""
+
+msgctxt "#32157"
+msgid "Stopped. The holding folder overlaps a media folder."
+msgstr ""
+
+msgctxt "#32158"
+msgid "Stopped. Could not verify the destination or check for overlap."
+msgstr ""
+
+msgctxt "#32159"
+msgid "That name was absent from the folder listing. The destination has not been proven safe."
+msgstr ""
+
+msgctxt "#32160"
+msgid "Stopped. An existing file or folder blocks this destination."
+msgstr ""
+
+msgctxt "#32161"
+msgid "There’s no holding folder for this source. Choose one now? Nothing will be moved."
+msgstr ""
+
+msgctxt "#32162"
+msgid "Stopped. The selected file’s folder changed or became unavailable."
+msgstr ""
+
+msgctxt "#32163"
+msgid "Nothing was moved. Kodi’s sources may be incomplete, and different paths can lead to the same folder."
+msgstr ""
+
+msgctxt "#32164"
+msgid "Stopped before the check finished. This list may be incomplete."
+msgstr ""
+
+msgctxt "#32165"
+msgid "The folder was empty when checked."
+msgstr ""
+
+msgctxt "#32166"
+msgid "Up to {} items in this folder. Subfolders and file contents are not checked here."
+msgstr ""
+
+msgctxt "#32167"
+msgid "Folder Health"
+msgstr ""
+
+msgctxt "#32168"
+msgid "Show filename hints for unmatched artwork, subtitles and NFO files?"
+msgstr ""
+
+msgctxt "#32169"
+msgid "Checking folders · {} of {} entries"
+msgstr ""
+
+msgctxt "#32170"
+msgid "{} artwork files · {} folders checked"
+msgstr ""
+
+msgctxt "#32171"
+msgid "Some folders or files could not be checked. Sizes may be incomplete."
+msgstr ""
+
+msgctxt "#32172"
+msgid "{} warnings in total"
+msgstr ""
+
+msgctxt "#32173"
+msgid "Largest artwork files (up to {})"
+msgstr ""
+
+msgctxt "#32174"
+msgid "Folders with the most artwork (up to {})"
+msgstr ""
+
+msgctxt "#32175"
+msgid "Largest folders (up to {})"
+msgstr ""
+
+msgctxt "#32176"
+msgid "{:,} B total · {:,} B artwork · {}"
+msgstr ""
+
+msgctxt "#32177"
+msgid "No matching video name nearby · {} found"
+msgstr ""
+
+msgctxt "#32178"
+msgid "Uncertain matches · {} found"
+msgstr ""
+
+msgctxt "#32179"
+msgid "Up to 20 examples per list. Shared files and videos outside the scan can explain a hint. Use these hints for review only."
+msgstr ""
+
+msgctxt "#32180"
+msgid "Includes checked subfolders and counts up to {} entries. File contents are not opened."
+msgstr ""
+
+msgctxt "#32181"
+msgid "Filename hints are unavailable for Kodi network paths. Kodi may hide entries or return an unverified empty list."
+msgstr ""
+
+msgctxt "#32183"
+msgid "Could not verify this file’s location for a folder check."
+msgstr ""
+
+msgctxt "#32184"
+msgid "OK shows nearby files · Right for other options"
+msgstr ""
+
+msgctxt "#32185"
+msgid "Checking the folder…"
+msgstr ""
+
+msgctxt "#32186"
+msgid "Folder check cancelled."
+msgstr ""
+
+msgctxt "#32187"
+msgid "The scan found identical file bytes. Files may have changed since then."
+msgstr ""
+
+msgctxt "#32188"
+msgid "Same movie ID in Kodi. Editions and file contents may differ."
+msgstr ""
+
+msgctxt "#32189"
+msgid "The titles and years match. File contents were not compared."
+msgstr ""
+
+msgctxt "#32190"
+msgid "The filenames look similar. File contents may differ."
+msgstr ""
+
+msgctxt "#32191"
+msgid "Kodi row {} · {}"
+msgstr ""
+
+msgctxt "#32192"
+msgid "Kodi can hide entries from its network listing. Visibility of hidden files could not be verified."
+msgstr ""
+
+msgctxt "#32193"
+msgid "Windows did not report enough attributes to check this path."
+msgstr ""
+
+msgctxt "#32194"
+msgid "Windows reported a link, reparse point, offline item or unsupported file type."
+msgstr ""
+
+msgctxt "#32195"
+msgid "Windows could not verify stable volume and file identity for this path."
+msgstr ""
+
+msgctxt "#32196"
+msgid "The Windows component spelling could not be confirmed. Use the exact displayed name."
+msgstr ""
+
+msgctxt "#32197"
+msgid "An ancestor listing exceeded the Windows inspection limit."
+msgstr ""
+
+msgctxt "#32198"
+msgid "Stopped. The Windows destination remains unverified because drive, share and path aliases may overlap."
+msgstr ""
+
+msgctxt "#32199"
+msgid "Windows uses repeated, path-based metadata checks. A path could change between checks."
+msgstr ""
+
+msgctxt "#32200"
+msgid "Sidecar hints are unavailable on Windows because file read permissions are unverified."
+msgstr ""
+
+msgctxt "#32201"
+msgid "This Kodi build could not access the Windows metadata handle API."
+msgstr ""
+
+msgctxt "#32202"
+msgid "Tools"
+msgstr ""
+
+msgctxt "#32203"
+msgid "Filter…"
+msgstr ""
+
+msgctxt "#32204"
+msgid "Reports…"
+msgstr ""
+
+msgctxt "#32205"
+msgid "Remove from shortlist"
+msgstr ""
+
+msgctxt "#32206"
+msgid "Mark / unmark"
+msgstr ""
+
+msgctxt "#32208"
+msgid "Help"
+msgstr ""
+
+msgctxt "#32209"
+msgid "Scan Kodi library checks every movie indexed in this Kodi profile. Scan selected folders compares files only in the folders you choose and their subfolders.\n\nPress OK on a match to see its files, then OK on a file to review it. Use Right for the shortlist, reports or other options. Press Back to return to your place.\n\nA copy you select to keep is a reference for this review. Move previews never change files or the Kodi library."
+msgstr ""
+
+msgctxt "#32210"
+msgid "Compare files only in folders you choose and their subfolders."
+msgstr ""
+
+msgctxt "#32211"
+msgid "Open Folder Health, manage holding folders, or get help."
+msgstr ""
+
+msgctxt "#32212"
+msgid "No media or library entries are changed."
+msgstr ""
+
+msgctxt "#32213"
+msgid "Stopped. No holding folder is set for this source."
+msgstr ""
+
+msgctxt "#32214"
+msgid "Choose a reference copy · nothing changes"
+msgstr ""
+
+msgctxt "#32215"
+msgid "No other items were found in this folder."
+msgstr ""
+
+msgctxt "#32216"
+msgid "Compare"
+msgstr ""
+
+msgctxt "#32217"
+msgid "Folder"
+msgstr ""
+
+msgctxt "#32218"
+msgid "Size"
+msgstr ""
+
+msgctxt "#32219"
+msgid "Resolution"
+msgstr ""
+
+msgctxt "#32220"
+msgid "Codec"
+msgstr ""
+
+msgctxt "#32221"
+msgid "Runtime"
+msgstr ""
+
+msgctxt "#32222"
+msgid "{}m {:02d}s"
+msgstr ""
+
+msgctxt "#32223"
+msgid "Highlighted entry"
+msgstr ""
+
+msgctxt "#32224"
+msgid "Compared entry"
+msgstr ""
+
+msgctxt "#32225"
+msgid "Choose an entry with a recorded file path to compare."
+msgstr ""
+
+msgctxt "#32227"
+msgid "Choose another file"
+msgstr ""
+
+msgctxt "#32228"
+msgid "From the scan · no recommendation or changes"
+msgstr ""
+
+msgctxt "#32229"
+msgid "Full paths"
+msgstr ""
+
+msgctxt "#32230"
+msgid "Full path"
+msgstr ""
+
+msgctxt "#32231"
+msgid "Delete mode"
+msgstr ""
+
+msgctxt "#32232"
+msgid "Move mode"
+msgstr ""
+
+msgctxt "#32233"
+msgid "Dry Run"
+msgstr ""
+
+msgctxt "#32234"
+msgid "File actions · Dry Run"
+msgstr ""
+
+msgctxt "#32235"
+msgid "Simulate an action for one selected file."
+msgstr ""
+
+msgctxt "#32236"
+msgid "Delete (Dry Run)"
+msgstr ""
+
+msgctxt "#32237"
+msgid "Move (Dry Run)"
+msgstr ""
+
+msgctxt "#32238"
+msgid "Blocked"
+msgstr ""
+
+msgctxt "#32239"
+msgid "The read-only checks passed when this review opened. A live action would need separate safeguards and authorization."
+msgstr ""
+
+msgctxt "#32240"
+msgid "Confirm Dry Run"
+msgstr ""
+
+msgctxt "#32241"
+msgid "No files changed."
+msgstr ""
+
+msgctxt "#32242"
+msgid "Proposed Kodi Python source. The action has not been implemented or run."
+msgstr ""
+
+msgctxt "#32243"
+msgid "A future direct move would need atomic no-replace and path confinement, which remain unresolved. No copy-and-delete fallback is proposed."
+msgstr ""
+
+msgctxt "#32244"
+msgid "A future delete would have to reverify the exact file and confine the operation to that one path."
+msgstr ""
+
+msgctxt "#32245"
+msgid "No exact call is shown because this plan is blocked."
+msgstr ""
+
+msgctxt "#32246"
+msgid "Developer details"
+msgstr ""
+
+msgctxt "#32247"
+msgid "Review the selected file before confirming the simulation."
+msgstr ""
+
+msgctxt "#32252"
+msgid "This is an unsupported or reserved location, or it does not name one video file."
+msgstr ""
+
+msgctxt "#32253"
+msgid "The scan did not finish checking the selected scope."
+msgstr ""
+
+msgctxt "#32254"
+msgid "The selected entry was not verified byte-for-byte during the scan."
+msgstr ""
+
+msgctxt "#32255"
+msgid "More than one entry or known path refers to the selected file."
+msgstr ""
+
+msgctxt "#32256"
+msgid "Could not verify one regular file in a complete current folder listing."
+msgstr ""
+
+msgctxt "#32257"
+msgid "Could not match the current file identity and metadata to the scan with this type of path."
+msgstr ""
+
+msgctxt "#32258"
+msgid "No holding folder is set for this source. Choose Holding folders to set one up."
+msgstr ""
+
+msgctxt "#32259"
+msgid "Could not verify an existing destination folder and an unused target name."
+msgstr ""
+
+msgctxt "#32260"
+msgid "The source and destination are on different filesystems. This dry run only proposes a direct rename."
+msgstr ""
+
+msgctxt "#32261"
+msgid "The selected file and the copy to keep refer to the same file."
+msgstr ""
+
+msgctxt "#32262"
+msgid "Could not verify the copy to keep as a separate file."
+msgstr ""
+
+msgctxt "#32263"
+msgid "Selected file · {}"
+msgstr ""
+
+msgctxt "#32264"
+msgid "Proposed destination · {}"
+msgstr ""
+
+msgctxt "#32265"
+msgid "The scan found matching file bytes."
+msgstr ""
+
+msgctxt "#32266"
+msgid "The current file identity and metadata match the scan. File contents were not read again."
+msgstr ""
+
+msgctxt "#32267"
+msgid "An unsupported setting was ignored. Dry Run remains active."
+msgstr ""
+
+msgctxt "#32268"
+msgid "Dry Run complete."
+msgstr ""
+
+msgctxt "#32269"
+msgid "Review a simulated delete for this file."
+msgstr ""
+
+msgctxt "#32270"
+msgid "Review a simulated move to a holding folder."
 msgstr ""
