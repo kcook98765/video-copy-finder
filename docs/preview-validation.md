@@ -38,3 +38,11 @@ Draft ZIP SHA-256 is `c4bb2739291e8bf958f0ba1501881eebbcecdc9c1d7168a436ee73b1d4
 - All 75 automated tests passed. Coverage includes both scan modes and both exports, selecting exactly one candidate from a group or shortlist, explicit reference selection, disabled confirmation, folder limits, artwork sizes, conservative sidecar hints, cancellation, and holding conflicts, overlap and unknown states.
 - Temporary local filesystem fixtures exercised real metadata, no-follow traversal and empty directories. Mocked Kodi dialogs and SMB/NFS adapters exercised UI dispatch, credential redaction, filtered and ambiguous listings, target conflicts, and empty or disconnected network responses.
 - The prior Omega result above applies to 0.1.7. For 0.1.8, the available Omega binary failed to load its runtime libraries and the local container cache was inaccessible. A Piers runtime was unavailable. Follow the disposable Omega/Piers plan in the [tester guide](testing.md) to complete native qualification. Real SMB/NFS remains unverified.
+
+## 0.1.9 Windows inspection draft
+
+Draft ZIP SHA-256 is `59b1a0b90d39d41f5a80ceecf5975f84e464246d36d749a606bcfa871b4285c5`. The existing 0.1.8 ZIP retains its original digest.
+
+- All 87 tests passed from the source and extracted ZIP. XML, localization, archive contents and reproducibility checks passed.
+- Twelve Windows-specific tests used mocked `lstat` and `scandir` metadata on Linux. They cover drive and UNC folders, unreadable and disconnected locations, reparse points and placeholders, zero or unstable IDs, races before recursion, bounds, spelling and case collisions, cancellation, and holding conflicts and unknown results.
+- Native Windows and the 0.1.9 Kodi GUI remain unqualified. A separate Piers RC2 preflight recognized the exact 0.1.8 extraction during native startup and stopped before the GUI. Use the [Windows drive and UNC checks](testing.md#windows-drive-and-unc-checks) with a disposable Windows Kodi profile.

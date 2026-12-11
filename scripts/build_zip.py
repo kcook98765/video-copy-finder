@@ -7,7 +7,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ("LICENSE.txt", "COPYRIGHT.txt", "addon.xml", "default.py", "matcher.py", "quick_scan.py", "full_scan.py",
          "kodi_io.py", "paths.py", "filename_hints.py", "report_export.py",
-         "folder_picker.py", "folder_inspection.py", "review_ui.py", "results_ui.py",
+         "folder_picker.py", "folder_inspection.py", "windows_inspection.py", "review_ui.py", "results_ui.py",
          "resources/skins/Default/1080i/VideoCopyFinderResults.xml",
          "resources/skins/Default/media/vcf-solid.png", "resources/language/resource.language.en_gb/strings.po")
 

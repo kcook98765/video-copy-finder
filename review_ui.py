@@ -5,7 +5,9 @@ from paths import display_path, plain
 
 REASONS = {"limit": 32133, "depth": 32134, "unavailable": 32135, "unsafe": 32136,
            "unsupported": 32137, "changed": 32138, "empty_network": 32139,
-           "ambiguous": 32140, "candidate": 32141, "visibility": 32192}
+           "ambiguous": 32140, "candidate": 32141, "visibility": 32192,
+           "windows_metadata": 32193, "windows_unsafe": 32194, "windows_identity": 32195,
+           "windows_name": 32196, "windows_ancestor_limit": 32197}
 CATEGORIES = {"subtitles": 32142, "nfo": 32143, "art": 32144, "extras": 32145,
               "videos": 32146, "directories": 32147, "extra_dirs": 32148, "unknown": 32149}
 STATES = {"complete": 32023, "partial": 32024, "cancelled": 32025,
@@ -142,9 +144,13 @@ class ReadOnlyReview:
                     if candidate_folder(path, self.io, check) != snapshot:
                         status = "source_changed"
                     code = {"overlap": 32157, "unknown": 32158, "not_listed": 32159, "conflict": 32160,
-                            "unmapped": 32161, "ambiguous": 32140, "source_changed": 32162}[status]
+                            "unmapped": 32161, "ambiguous": 32140, "source_changed": 32162,
+                            "windows_alias": 32198}.get(status, REASONS.get(status, 32158))
                     heading = tr(32125)
-                    body = "\n\n".join([shown(dest.path) if dest else tr(32151), tr(code), tr(32163)])
+                    outcome = tr(code)
+                    if status in REASONS:
+                        outcome = tr(32158) + "\n" + outcome
+                    body = "\n\n".join([shown(dest.path) if dest else tr(32151), outcome, tr(32163)])
                 else:
                     heading = tr(32124)
                     body = self._inventory(path, snapshot)
@@ -170,6 +176,8 @@ class ReadOnlyReview:
         elif snapshot.state == "complete":
             lines.append(tr(32165))
         lines.append(tr(32166).format(PREVIEW_LIMIT))
+        if path.windows:
+            lines.append(tr(32199))
         return "\n".join(lines)
 
     def health(self):
@@ -177,7 +185,7 @@ class ReadOnlyReview:
         root = self._choose_folder(title)
         if root is None:
             return
-        hints = not root.remote and self.dialog.yesno(title, tr(32168))
+        hints = not (root.remote or root.windows) and self.dialog.yesno(title, tr(32168))
         progress = self.progress()
         progress.create(title, tr(32185))
         try:
@@ -200,6 +208,8 @@ class ReadOnlyReview:
                      if key == "folders" or art]
         if root.remote:
             body += ["", tr(32181)]
+        elif root.windows:
+            body += ["", tr(32199), tr(32200)]
         elif hints and result["state"] == "complete":
             for kind, label in (("likely", 32177), ("uncertain", 32178)):
                 body += ["", tr(label).format(result["sidecar_counts"][kind])]

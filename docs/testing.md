@@ -1,6 +1,6 @@
 # Test Video Copy Finder
 
-Use a disposable Kodi profile and synthetic fixtures for the 0.1.8 draft. Video Copy Finder only reviews files and library entries. It has no background service.
+Use a disposable Kodi profile and synthetic fixtures for the 0.1.9 draft. Video Copy Finder only reviews files and library entries. It has no background service.
 
 [Watch the captioned Kodi 21.3 walkthrough](https://youtu.be/MZbU5WX9avg). The video shows 0.1.7. To follow it exactly, use the 0.1.7 test ZIP; older builds may have different scan names and shortcuts.
 
@@ -10,7 +10,7 @@ Use a disposable Kodi profile and synthetic fixtures for the 0.1.8 draft. Video 
 4. In a match group, highlight one entry and choose **Preview selected entry** from the actions. Try both **No retained-copy reference** and an explicit reference. Mark two entries with **OK**, open **Review shortlist**, highlight the second and preview it. Verify that only the highlighted candidate appears, with the reference you selected. Try this with exact bytes, a metadata or filename hint, and two Kodi rows sharing a path. Verify that **Confirm** cannot be selected and that backing out preserves the shortlist.
 5. Report your add-on version, Kodi version and platform, local/SMB/NFS source type, scan mode, roughly how many files were scanned, and what you expected versus what appeared. For a false match or missed pair, include anonymized example filenames and the label shown. Do not include login details, private paths, or an unredacted Kodi log. [Open a test report](https://github.com/kcook98765/video-copy-finder/issues/new?template=preview-test.md).
 
-The preview compares no frames or playback quality. ISO files are compared as whole images. If testing Windows and Kodi 22, check navigation and Windows paths in the private JSON. Local inspection reports unsupported where no-follow traversal is unavailable.
+The preview compares no frames or playback quality. ISO files are compared as whole images. On Windows and Kodi 22, check navigation and Windows paths in the private JSON. The new Windows inspection coverage uses mocked filesystem metadata on Linux. Native Windows/Piers remains unqualified.
 
 ## Cleanup inventory, Folder health and holding destinations
 
@@ -20,6 +20,12 @@ The preview compares no frames or playback quality. ISO files are compared as wh
 4. Exercise both scan exports. Check that the private JSON includes expected duplicate-scan paths with URL credentials and options stripped. The redacted report should exclude names and paths entirely. Both exports should omit the shortlist, inventory and holding settings.
 
 For native qualification, repeat with isolated Omega and Piers profiles using the exact draft ZIP. Use a fresh synthetic library and holding tree for each, check remote navigation and disabled confirmation, and record the Kodi version, installation method, visible status and before/after fixture hashes. Test live SMB/NFS only against a disposable share. Label mocked VFS results separately.
+
+### Windows drive and UNC checks
+
+- Start with an ordinary path such as `C:\TestMedia\Films`, then repeat on a disposable UNC share such as `\\TestNAS\Samples\Films` if available. Use the exact spelling shown in the folder chooser. The draft accepts legacy Win32 path lengths and checks up to 256 entries in each ancestor to confirm the named component. A larger ancestor, a missing volume or file ID, and case collisions can stop a check.
+- Compare Folder health sizes and the containing-folder inventory. Use disposable fixtures with a junction or symlink in an ancestor or listed entry, a directory renamed during inspection, or a disconnected UNC share. Those checks should stop with incomplete or unverified coverage. The Windows scan uses repeated path-based metadata checks and omits orphan-sidecar hints.
+- Test holding with an ordinary existing target file, a target inside a media root and a target name absent from the observed listing. Expect a conflict, overlap and an unverified destination respectively. Repeat with a mapped drive and UNC path to the same disposable share. A Windows path name or different volume/file IDs cannot rule out aliases.
 
 ## Optional redacted report
 

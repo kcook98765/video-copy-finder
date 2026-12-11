@@ -739,3 +739,35 @@ msgstr ""
 msgctxt "#32192"
 msgid "Kodi can hide entries from its network listing. Visibility of hidden files could not be verified."
 msgstr ""
+
+msgctxt "#32193"
+msgid "Windows did not report enough attributes to check this path."
+msgstr ""
+
+msgctxt "#32194"
+msgid "Windows reported a link, reparse point, offline item or unsupported file type."
+msgstr ""
+
+msgctxt "#32195"
+msgid "Windows could not verify stable volume and file identity for this path."
+msgstr ""
+
+msgctxt "#32196"
+msgid "The Windows component spelling could not be confirmed. Use the exact displayed name."
+msgstr ""
+
+msgctxt "#32197"
+msgid "An ancestor listing exceeded the Windows inspection limit."
+msgstr ""
+
+msgctxt "#32198"
+msgid "Stopped. The Windows destination remains unverified because drive, share and path aliases may overlap."
+msgstr ""
+
+msgctxt "#32199"
+msgid "Windows uses repeated, path-based metadata checks. A path could change between checks."
+msgstr ""
+
+msgctxt "#32200"
+msgid "Sidecar hints are unavailable on Windows because file read permissions are unverified."
+msgstr ""

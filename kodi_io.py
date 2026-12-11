@@ -8,6 +8,7 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 import xbmcvfs
 
 from folder_inspection import Entry, InspectionError, network_name
+import windows_inspection
 
 NETWORK = {"smb", "nfs"}
 SEPARATORS = re.compile(r"[/\\]")
@@ -80,12 +81,16 @@ class KodiIO:
     def __init__(self, show_hidden=lambda: False):
         self.show_hidden = show_hidden
 
-    def local_ancestry(self, path):
+    def local_ancestry(self, path, check=lambda: None):
+        if path.windows and os.name == "nt":
+            return windows_inspection.ancestry(path, check)
         with _local_directory(path) as (_, ancestry):
             return ancestry
 
-    def inspect(self, path, limit, check):
+    def inspect(self, path, limit, check, *, expected=None):
         """Return a bounded metadata snapshot and a fixed stopping reason."""
+        if path.windows and os.name == "nt":
+            return windows_inspection.inspect(path, limit, check, expected)
         entries = []
         reason = ""
         if not path.remote:

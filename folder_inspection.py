@@ -21,6 +21,7 @@ EXTRAS = re.compile(r"(?:^|[ ._-])(?:extras?|featurettes?|trailers?|behind[ ._-]
 SHARED = re.compile(r"(?:season[ ._-]*\d+|(?:english|forced|commentary|subtitles?)(?:[ ._-].*)?)")
 ART_SUFFIX = re.compile(r"-(?:" + "|".join(sorted(ART_NAMES)) + r")$")
 SUB_SUFFIX = re.compile(r"(?:\.(?:forced|sdh|cc|[a-z]{2,3})){1,3}$")
+WINDOWS_DEVICE = re.compile(r"(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³])", re.I)
 
 
 class InspectionError(OSError):
@@ -36,6 +37,13 @@ def network_name(name):
             or not all(c.isprintable() for c in nested)):
         raise InspectionError("unsafe")
     return decoded
+
+
+def _windows_component(name):
+    return (bool(name) and name not in (".", "..") and not set(name) & set('/\\:*?"<>|')
+            and not name.endswith((" ", ".")) and all(c.isprintable() for c in name)
+            and len(name.encode("utf-16-le")) <= 510
+            and not WINDOWS_DEVICE.fullmatch(name.split(".", 1)[0].rstrip(" ")))
 
 
 @dataclass(frozen=True)
@@ -57,6 +65,10 @@ class FolderPath:
     def remote(self):
         return self.namespace[0] in ("smb", "nfs")
 
+    @property
+    def windows(self):
+        return self.namespace[0] == "windows"
+
     def key(self, name):
         return name.casefold() if self.fold else name
 
@@ -77,11 +89,14 @@ class FolderPath:
             if network_name(raw) != name:
                 raise InspectionError("unsafe")
         elif (name in ("", ".", "..") or "/" in name
-              or (self.fold and (set(name) & set('\\:*?"<>|') or name.endswith((" ", "."))
-                                 or re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])", name.split(".")[0], re.I)))):
+              or (self.windows and (not _windows_component(name) or raw not in (None, name)))):
             raise InspectionError("unsafe")
-        return FolderPath(self.base, self.parts + (name,), self.raw_parts + (raw or name,),
-                          self.namespace, self.fold)
+        child = FolderPath(self.base, self.parts + (name,), self.raw_parts + (raw or name,),
+                           self.namespace, self.fold)
+        if self.windows and len(child.path.encode("utf-16-le")) > 518:
+            # Only ordinary Win32 paths. Refuse extended/device namespaces and long-path aliases.
+            raise InspectionError("unsafe")
+        return child
 
 
 def folder_path(value):
@@ -102,13 +117,25 @@ def folder_path(value):
                               (u.scheme, host, port), u.scheme == "smb")
         except ValueError:
             raise InspectionError("unsafe") from None
-    if re.match(r"^(?:[A-Za-z]:[\\/]|\\\\)", value):
-        drive, tail = ntpath.splitdrive(value.replace("/", "\\"))
-        if drive.startswith(("\\\\?\\", "\\\\.\\")) or not drive or (drive.startswith("\\\\") and drive.count("\\") != 3):
+    if re.match(r"^(?:[A-Za-z]:[\\/]|\\\\|//)", value):
+        normalized = value.replace("/", "\\")
+        drive, tail = ntpath.splitdrive(normalized)
+        if drive.startswith("\\\\"):
+            share = drive[2:].split("\\")
+            if (len(share) != 2 or not all(map(_windows_component, share))
+                    or "@" in share[0] or share[1].casefold() in {"ipc$", "pipe", "mailslot"}):
+                raise InspectionError("unsafe")
+        elif not re.fullmatch(r"[A-Za-z]:", drive):
             raise InspectionError("unsafe")
         base = drive + "\\"
+        if len(normalized.encode("utf-16-le")) > 518 or len(base.encode("utf-16-le")) > 518:
+            raise InspectionError("unsafe")
         path = FolderPath(base, (), (), ("windows", drive.casefold()), True)
-        for part in tail.strip("\\").split("\\") if tail.strip("\\") else ():
+        tail = tail[1:] if tail.startswith("\\") else tail
+        # A single trailing separator is fine, while empty interior components are ambiguous.
+        if tail == "\\":
+            raise InspectionError("unsafe")
+        for part in tail.removesuffix("\\").split("\\") if tail else ():
             path = path.child(part)
         return path
     if value.startswith("/") and not value.startswith("//"):
@@ -139,16 +166,17 @@ class Snapshot:
     stamp: tuple = ()
 
 
-def stable_folder(path, io, limit, check=lambda: None):
+def stable_folder(path, io, limit, check=lambda: None, *, expected=None):
     """Compare two bounded snapshots. Retain observations separately from status."""
     first = ()
     try:
         check()
-        stamp, first, reason = io.inspect(path, limit, check)
+        guard = {"expected": expected} if expected is not None else {}
+        stamp, first, reason = io.inspect(path, limit, check, **guard)
         check()
         if reason and reason != "visibility":
             return Snapshot(first, "truncated" if reason == "limit" else "partial", reason)
-        after, second, after_reason = io.inspect(path, limit, check)
+        after, second, after_reason = io.inspect(path, limit, check, **guard)
         check()
         if after_reason and after_reason != "visibility":
             return Snapshot(first, "truncated" if after_reason == "limit" else "partial", after_reason)
@@ -178,6 +206,8 @@ def candidate_folder(path, io, check=lambda: None):
         entry = find_entry(snapshot, parent, path.parts[-1])
         if not entry or entry.kind != "file":
             return Snapshot(snapshot.entries, "partial", "candidate")
+        if path.windows and entry.name != path.parts[-1]:
+            return Snapshot(snapshot.entries, "partial", "windows_name")
     return snapshot
 
 
@@ -236,7 +266,7 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
                   max_entries=HEALTH_LIMIT, max_depth=HEALTH_DEPTH, hints=False):
     """Stack and report memory grow only with the accepted entry budget."""
     remaining = max_entries
-    todo = [(root, 0, None)]
+    todo = [(root, 0, None, None)]
     folders = []
     artwork = []
     warnings = []
@@ -250,7 +280,7 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
     try:
         while todo:
             check()
-            path, depth, parent = todo.pop()
+            path, depth, parent, expected = todo.pop()
             label = display_path(path.path)
             if remaining <= 0:
                 warnings.append((label, "limit"))
@@ -260,7 +290,7 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
             if depth > max_depth:
                 warnings.append((label, "depth"))
                 continue
-            snapshot = stable_folder(path, io, remaining, check)
+            snapshot = stable_folder(path, io, remaining, check, expected=expected)
             remaining -= len(snapshot.entries)
             if snapshot.state != "complete":
                 warnings.append((label, snapshot.reason))
@@ -273,13 +303,14 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
             for entry in snapshot.entries:
                 child = path.child(entry.name, entry.raw)
                 if entry.kind == "directory":
-                    todo.append((child, depth + 1, index))
+                    guard = (*snapshot.stamp, entry.signature) if path.windows else None
+                    todo.append((child, depth + 1, index, guard))
                 else:
                     totals[0] += entry.size
                     if entry_category(entry) == "art":
                         totals[1] += entry.size
                         artwork.append((entry.size, display_path(child.path)))
-            if hints and not path.remote:
+            if hints and not (path.remote or path.windows):
                 for kind, finding in _sidecars(snapshot.entries, path):
                     sidecars[kind].append(finding)
     except InterruptedError:
@@ -316,10 +347,13 @@ def holding_preview(candidate, mappings, media_roots, io, check=lambda: None):
     source, target, relative = matches[0]
     if len(matches) > 1 and len(matches[1][0].parts) == len(source.parts):
         return "ambiguous", None
+    dest = target
     try:
-        dest = target
         for part in relative:
             dest = dest.child(part)
+    except InspectionError:
+        return "unknown", None
+    try:
         roots = [candidate.parent(), *(s for s, _ in mappings)]
         unknown_roots = False
         for root in media_roots:
@@ -329,23 +363,34 @@ def holding_preview(candidate, mappings, media_roots, io, check=lambda: None):
                 unknown_roots = True
         if any(overlap(root, target) for root in roots):
             return "overlap", dest
+        windows_involved = target.windows or any(root.windows for root in roots)
         if not target.remote:
-            target_ids = io.local_ancestry(target)
+            target_ids = io.local_ancestry(target, check) if target.windows else io.local_ancestry(target)
             for root in roots:
                 if root.remote:
                     continue
+                if (root.windows or target.windows) and root.namespace != target.namespace:
+                    # Volume serials/file indices from distinct Windows namespaces are not comparable.
+                    continue
                 try:
-                    media_ids = io.local_ancestry(root)
+                    media_ids = io.local_ancestry(root, check) if root.windows else io.local_ancestry(root)
+                except InterruptedError:
+                    raise
                 except OSError:
                     unknown_roots = True
                     continue
                 if media_ids[-1] in target_ids or target_ids[-1] in media_ids:
                     return "overlap", dest
+    except InterruptedError:
+        raise
+    except InspectionError as error:
+        reason = error.args[0]
+        return (reason if reason.startswith("windows_") else "unknown"), dest
     except (OSError, RuntimeError, ValueError):
-        return "unknown", locals().get("dest")
+        return "unknown", dest
     if len(relative) > HEALTH_DEPTH:
         return "unknown", dest
-    current = target
+    current, expected = target, None
     observed = []
     budget = HEALTH_LIMIT
     status = "unknown"
@@ -353,9 +398,10 @@ def holding_preview(candidate, mappings, media_roots, io, check=lambda: None):
         if budget <= 0:
             return "unknown", dest
         limit = min(PREVIEW_LIMIT, budget)
-        snapshot = stable_folder(current, io, limit, check)
+        snapshot = stable_folder(current, io, limit, check, expected=expected)
         if snapshot.state != "complete":
-            return "unknown", dest
+            reason = snapshot.reason
+            return (reason if current.windows and reason else "unknown"), dest
         budget -= len(snapshot.entries) + 1
         observed.append((current, snapshot, limit))
         entry = find_entry(snapshot, current, part)
@@ -364,12 +410,18 @@ def holding_preview(candidate, mappings, media_roots, io, check=lambda: None):
                 return "unknown", dest
             status = "not_listed"
             break
+        if current.windows and entry.name != part:
+            return "windows_alias", dest
         if entry.kind != "directory" or index == len(relative) - 1:
             status = "conflict"
             break
+        expected = (*snapshot.stamp, entry.signature) if current.windows else None
         current = current.child(entry.name, entry.raw)
     # Check all observed prefixes again, including the target root, before reporting.
     for path, snapshot, limit in reversed(observed):
-        if stable_folder(path, io, limit, check) != snapshot:
+        guard = snapshot.stamp if path.windows else None
+        if stable_folder(path, io, limit, check, expected=guard) != snapshot:
             return "unknown", dest
+    if status == "not_listed" and windows_involved:
+        return "windows_alias", dest
     return ("unknown" if unknown_roots and status != "conflict" else status), dest
