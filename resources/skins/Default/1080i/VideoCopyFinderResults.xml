@@ -5,11 +5,11 @@
   <controls>
     <control type="image">
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
-      <texture>vcf-solid.png</texture><colordiffuse>FFF0F3F5</colordiffuse>
+      <texture>vcf-solid.png</texture><colordiffuse>FF101820</colordiffuse>
     </control>
     <control type="image">
       <left>0</left><top>0</top><width>1920</width><height>190</height>
-      <texture>vcf-solid.png</texture><colordiffuse>FF10283C</colordiffuse>
+      <texture>vcf-solid.png</texture><colordiffuse>FF17293B</colordiffuse>
     </control>
     <control type="label" id="10">
       <left>80</left><top>31</top><width>1760</width><height>70</height>
@@ -23,36 +23,42 @@
       <left>80</left><top>235</top><width>1090</width><height>726</height>
       <onup>100</onup><ondown>100</ondown><onleft>100</onleft><onright>200</onright>
       <itemlayout width="1090" height="66">
-        <control type="image"><width>1085</width><height>62</height><texture>vcf-solid.png</texture><colordiffuse>FFDDE6ED</colordiffuse></control>
-        <control type="label"><left>16</left><width>1050</width><height>62</height><font>font25</font><textcolor>FF142B3D</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+        <control type="image"><width>1085</width><height>62</height><texture>vcf-solid.png</texture><colordiffuse>FF202D3A</colordiffuse></control>
+        <control type="label"><left>16</left><width>1050</width><height>62</height><font>font25</font><textcolor>FFF0F4FA</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
       </itemlayout>
       <focusedlayout width="1090" height="66">
-        <control type="image"><width>1085</width><height>62</height><texture>vcf-solid.png</texture><colordiffuse>FF176289</colordiffuse><visible>Control.HasFocus(100)</visible></control>
-        <control type="image"><width>1085</width><height>62</height><texture>vcf-solid.png</texture><colordiffuse>FF14364F</colordiffuse><visible>!Control.HasFocus(100)</visible></control>
+        <control type="image"><width>1085</width><height>62</height><texture>vcf-solid.png</texture><colordiffuse>FF126E98</colordiffuse><visible>Control.HasFocus(100)</visible></control>
+        <control type="image"><width>1085</width><height>62</height><texture>vcf-solid.png</texture><colordiffuse>FF254057</colordiffuse><visible>!Control.HasFocus(100)</visible></control>
         <control type="label"><left>16</left><width>1050</width><height>62</height><font>font25</font><textcolor>FFFFFFFF</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
       </focusedlayout>
     </control>
     <control type="button" id="200">
       <left>1200</left><top>235</top><width>635</width><height>69</height>
-      <font>font25</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
-      <texturefocus colordiffuse="FF176289">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF14364F">vcf-solid.png</texturenofocus>
-      <onleft>100</onleft><onright>200</onright><onup>202</onup><ondown>201</ondown>
+      <font>font25</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx><disabledcolor>FFA1ACB8</disabledcolor>
+      <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
+      <onleft>100</onleft><onright>200</onright><onup>203</onup><ondown>201</ondown>
     </control>
     <control type="button" id="201">
       <left>1200</left><top>319</top><width>635</width><height>69</height>
-      <font>font25</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
-      <texturefocus colordiffuse="FF176289">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF14364F">vcf-solid.png</texturenofocus>
+      <font>font25</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx><disabledcolor>FFA1ACB8</disabledcolor>
+      <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
       <onleft>100</onleft><onright>201</onright><onup>200</onup><ondown>202</ondown>
     </control>
     <control type="button" id="202">
       <left>1200</left><top>403</top><width>635</width><height>69</height>
-      <font>font25</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
-      <texturefocus colordiffuse="FF176289">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF14364F">vcf-solid.png</texturenofocus>
-      <onleft>100</onleft><onright>202</onright><onup>201</onup><ondown>200</ondown>
+      <font>font25</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx><disabledcolor>FFA1ACB8</disabledcolor>
+      <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
+      <onleft>100</onleft><onright>202</onright><onup>201</onup><ondown>203</ondown>
+    </control>
+    <control type="button" id="203">
+      <left>1200</left><top>487</top><width>635</width><height>69</height>
+      <font>font25</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx><disabledcolor>FFA1ACB8</disabledcolor>
+      <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
+      <onleft>100</onleft><onright>203</onright><onup>202</onup><ondown>200</ondown>
     </control>
     <control type="textbox">
-      <left>1216</left><top>523</top><width>600</width><height>412</height>
-      <font>font25</font><textcolor>FF142B3D</textcolor>
+      <left>1216</left><top>585</top><width>600</width><height>366</height>
+      <font>font25</font><textcolor>FFF0F4FA</textcolor>
       <label>$INFO[Container(100).ListItem.Property(Detail)]</label>
     </control>
   </controls>

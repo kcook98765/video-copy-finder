@@ -21,17 +21,24 @@ class ResultsWindow(xbmcgui.WindowXMLDialog):
             control.addItem(item)
         if self.rows:
             control.selectItem(min(self.selected, len(self.rows)-1))
-        for i, (label, _) in enumerate(self.actions):
-            self.getControl(200+i).setLabel(label)
+        self.getControl(203).setVisible(len(self.actions) > 3)
+        for i, (label, action) in enumerate(self.actions):
+            button = self.getControl(200+i)
+            button.setLabel(label)
+            button.setEnabled(action is not None)
         self.setFocusId(self.focus if self.focus == LIST or
-                        200 <= self.focus < 200+len(self.actions) else LIST)
+                        200 <= self.focus < 200+len(self.actions)
+                        and self.actions[self.focus-200][1] is not None else LIST)
 
     def onClick(self, control_id):
         position = self.getControl(LIST).getSelectedPosition()
         if control_id == LIST and 0 <= position < len(self.rows):
             self.answer = ("row", position, LIST)
         elif 200 <= control_id < 200 + len(self.actions):
-            self.answer = (self.actions[control_id-200][1], max(position, 0), control_id)
+            action = self.actions[control_id-200][1]
+            if action is None:
+                return
+            self.answer = (action, max(position, 0), control_id)
         else:
             return
         self.close()

@@ -9,11 +9,11 @@ msgid "Video Copy Finder"
 msgstr ""
 
 msgctxt "#32001"
-msgid "Quick Scan: Kodi movie library"
+msgid "Scan Kodi Movie Library"
 msgstr ""
 
 msgctxt "#32002"
-msgid "Full Scan: verify file copies"
+msgid "Scan Selected Folders"
 msgstr ""
 
 msgctxt "#32003"
@@ -53,7 +53,7 @@ msgid "Checked {} movie entries. No candidates found."
 msgstr ""
 
 msgctxt "#32013"
-msgid "Quick Scan · {} movie entries"
+msgid "Kodi movie library · {} movie entries"
 msgstr ""
 
 msgctxt "#32014"
@@ -61,7 +61,7 @@ msgid "{} · {} entries"
 msgstr ""
 
 msgctxt "#32016"
-msgid "{} ({})\nVideo: {} · Runtime: {} min · {}\n{}"
+msgid "{} ({})\nVideo: {} · Codec: {} · Runtime: {} min · {}\n{}"
 msgstr ""
 
 msgctxt "#32017"
@@ -306,4 +306,172 @@ msgstr ""
 
 msgctxt "#32077"
 msgid "Browse drives and network locations"
+msgstr ""
+
+msgctxt "#32078"
+msgid "Scope: all movies indexed in this Kodi profile. Folders chosen for Scan Selected Folders do not limit this scan."
+msgstr ""
+
+msgctxt "#32079"
+msgid "Scan Selected Folders · {} folders selected"
+msgstr ""
+
+msgctxt "#32080"
+msgid "Add folder to this scan…"
+msgstr ""
+
+msgctxt "#32081"
+msgid "Start read-only scan ({})"
+msgstr ""
+
+msgctxt "#32082"
+msgid "Remove this folder from this scan only? Nothing on disk will change.\n\n{}"
+msgstr ""
+
+msgctxt "#32083"
+msgid "Scope: {} selected folder(s), including subfolders. The Kodi library was not searched."
+msgstr ""
+
+msgctxt "#32084"
+msgid "Scan Kodi Movie Library"
+msgstr ""
+
+msgctxt "#32085"
+msgid "Filter by title or year"
+msgstr ""
+
+msgctxt "#32086"
+msgid "No groups match this filter"
+msgstr ""
+
+msgctxt "#32087"
+msgid "{} of {} groups · Filter: {}"
+msgstr ""
+
+msgctxt "#32088"
+msgid "Enter a title or year"
+msgstr ""
+
+msgctxt "#32089"
+msgid "Clear filter"
+msgstr ""
+
+msgctxt "#32090"
+msgid "+ {} more paths · OK for all paths"
+msgstr ""
+
+msgctxt "#32091"
+msgid "{} ({}) · {} entries"
+msgstr ""
+
+msgctxt "#32092"
+msgid "Scan Selected Folders"
+msgstr ""
+
+msgctxt "#32093"
+msgid "Highlight a matching group before exporting it."
+msgstr ""
+
+msgctxt "#32094"
+msgid "Entire Kodi movie library · {} movie entries"
+msgstr ""
+
+msgctxt "#32095"
+msgid "{:.1f} {} ({:,} bytes)"
+msgstr ""
+
+msgctxt "#32096"
+msgid "{:,} bytes"
+msgstr ""
+
+msgctxt "#32097"
+msgid "Size per file: {}"
+msgstr ""
+
+msgctxt "#32098"
+msgid "Review shortlist"
+msgstr ""
+
+msgctxt "#32100"
+msgid "Marked"
+msgstr ""
+
+msgctxt "#32101"
+msgid "No entries marked"
+msgstr ""
+
+msgctxt "#32102"
+msgid "Return to a match group and press OK on any copy you want to review."
+msgstr ""
+
+msgctxt "#32103"
+msgid "View selected entry details"
+msgstr ""
+
+msgctxt "#32104"
+msgid "Confirm (disabled in preview)"
+msgstr ""
+
+msgctxt "#32105"
+msgid "View full comparison"
+msgstr ""
+
+msgctxt "#32106"
+msgid "{} marked in this scan · OK to mark or unmark"
+msgstr ""
+
+msgctxt "#32107"
+msgid "{} marked · OK to unmark · Preview only; no files will change"
+msgstr ""
+
+msgctxt "#32110"
+msgid "Mixed known resolutions"
+msgstr ""
+
+msgctxt "#32111"
+msgid "Contains 1080p or higher"
+msgstr ""
+
+msgctxt "#32112"
+msgid "Contains 2160p or higher"
+msgstr ""
+
+msgctxt "#32114"
+msgid "Filter by resolution"
+msgstr ""
+
+msgctxt "#32115"
+msgid "Enter a filename or path"
+msgstr ""
+
+msgctxt "#32116"
+msgid "Filter by filename or path"
+msgstr ""
+
+msgctxt "#32117"
+msgid "Any resolution"
+msgstr ""
+
+msgctxt "#32118"
+msgid "{} of {} groups · {}"
+msgstr ""
+
+msgctxt "#32119"
+msgid "Filter by title, year or resolution"
+msgstr ""
+
+msgctxt "#32120"
+msgid "Preview an action"
+msgstr ""
+
+msgctxt "#32121"
+msgid "Move to holding folder (simulation)"
+msgstr ""
+
+msgctxt "#32122"
+msgid "Delete (simulation)"
+msgstr ""
+
+msgctxt "#32123"
+msgid "{} marked entries · Simulation only; no files will change"
 msgstr ""
