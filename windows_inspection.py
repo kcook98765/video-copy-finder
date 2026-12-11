@@ -12,33 +12,46 @@ _BLOCKED_ATTRIBUTES = (stat.FILE_ATTRIBUTE_REPARSE_POINT | stat.FILE_ATTRIBUTE_O
                        | _RECALL_ON_OPEN | _RECALL_ON_DATA_ACCESS)
 
 
-def _shape(info):
-    attrs = getattr(info, "st_file_attributes", None)
+def _checked_mode(attrs, tag):
     if type(attrs) is not int or attrs <= 0:
         raise InspectionError("windows_metadata")
-    mode = stat.S_IFMT(info.st_mode)
-    if (attrs & _BLOCKED_ATTRIBUTES or getattr(info, "st_reparse_tag", 0)
-            or mode not in (stat.S_IFDIR, stat.S_IFREG)):
+    if attrs & _BLOCKED_ATTRIBUTES or tag:
         raise InspectionError("windows_unsafe")
-    if bool(attrs & stat.FILE_ATTRIBUTE_DIRECTORY) != (mode == stat.S_IFDIR):
+    return stat.S_IFDIR if attrs & stat.FILE_ATTRIBUTE_DIRECTORY else stat.S_IFREG
+
+
+def _shape(info):
+    attrs = getattr(info, "st_file_attributes", None)
+    mode = _checked_mode(attrs, getattr(info, "st_reparse_tag", 0))
+    listed_mode = stat.S_IFMT(info.st_mode)
+    if listed_mode not in (stat.S_IFDIR, stat.S_IFREG):
+        raise InspectionError("windows_unsafe")
+    if mode != listed_mode:
         raise InspectionError("windows_metadata")
     return mode, attrs
 
 
+def _read_metadata(path):
+    # Some non-Windows Kodi builds omit ctypes. Load it only on this inspection path.
+    try:
+        from windows_metadata import read_stamp
+    except ImportError:
+        raise InspectionError("windows_handle") from None
+    return read_stamp(path, _checked_mode)
+
+
 def _stamp(path, listing_info=None):
-    # DirEntry contains the enumeration attributes, but its Windows volume and
-    # file IDs are zero. Check those attributes before requesting fresh lstat metadata.
+    # Inspect raw enumeration attributes before opening the metadata handle.
     if listing_info is not None:
         listed = _shape(listing_info)
-    info = os.lstat(path.path)
-    mode, attrs = _shape(info)
-    if listing_info is not None and (listed != (mode, attrs) or info.st_mtime_ns != listing_info.st_mtime_ns
-                                     or (mode == stat.S_IFREG and info.st_size != listing_info.st_size)):
+    stamp = _read_metadata(path.path)
+    size, volume, file_id, mode, attrs, mtime, _, _ = stamp
+    if listing_info is not None and (listed != (mode, attrs) or mtime != listing_info.st_mtime_ns
+                                     or (mode == stat.S_IFREG and size != listing_info.st_size)):
         raise InspectionError("changed")
-    if any(type(number) is not int or number <= 0 for number in (info.st_dev, info.st_ino)):
+    if not volume or not any(file_id):
         raise InspectionError("windows_identity")
-    return (info.st_size, info.st_dev, info.st_ino, mode, attrs, info.st_mtime_ns, info.st_ctime_ns,
-            getattr(info, "st_birthtime_ns", None))
+    return stamp
 
 
 def _listed_component(parent, name, check):
@@ -95,6 +108,8 @@ def inspect(path, limit, check, expected=None):
     if expected is not None and expected != before:
         raise InspectionError("changed")
     entries, names = [], set()
+    ancestors = {stamp[1:3] for stamp in before}
+    identities = {}
     reason = ""
     try:
         with os.scandir(path.path) as listing:
@@ -110,9 +125,13 @@ def inspect(path, limit, check, expected=None):
                     break
                 names.add(key)
                 stamp = _stamp(child, item.stat(follow_symlinks=False))
-                if stamp[1] != before[0][1]:
-                    raise InspectionError("windows_identity")
+                identity = stamp[1:3]
                 kind = "directory" if stamp[3] == stat.S_IFDIR else "file"
+                prior = identities.get(identity)
+                if (stamp[1] != before[0][1] or identity in ancestors
+                        or (prior and (prior != "file" or kind != "file"))):
+                    raise InspectionError("windows_identity")
+                identities[identity] = kind  # Multiple regular-file names may be hard links.
                 entries.append(Entry(item.name, item.name, kind, stamp))
         if before != _ancestry(path, check):
             reason = "changed"

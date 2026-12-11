@@ -46,6 +46,11 @@ def _windows_component(name):
             and not WINDOWS_DEVICE.fullmatch(name.split(".", 1)[0].rstrip(" ")))
 
 
+def _without_trailing_separator(value, separator):
+    # Python 3.8 has no str.removesuffix. Remove only one separator.
+    return value[:-1] if value.endswith(separator) else value
+
+
 @dataclass(frozen=True)
 class FolderPath:
     base: str = field(repr=False)
@@ -109,7 +114,7 @@ def folder_path(value):
             if (u.scheme not in ("smb", "nfs") or u.query or u.fragment or "|" in value
                     or not u.hostname or not u.path.startswith("/") or display_path(value).startswith("[")):
                 raise InspectionError("unsafe")
-            raw = tuple(u.path[1:].removesuffix("/").split("/"))
+            raw = tuple(_without_trailing_separator(u.path[1:], "/").split("/"))
             parts = tuple(map(network_name, raw))
             host = u.hostname.casefold().rstrip(".")
             port = u.port or (445 if u.scheme == "smb" else 2049)
@@ -135,11 +140,11 @@ def folder_path(value):
         # A single trailing separator is fine, while empty interior components are ambiguous.
         if tail == "\\":
             raise InspectionError("unsafe")
-        for part in tail.removesuffix("\\").split("\\") if tail else ():
+        for part in _without_trailing_separator(tail, "\\").split("\\") if tail else ():
             path = path.child(part)
         return path
     if value.startswith("/") and not value.startswith("//"):
-        raw = tuple(value[1:].removesuffix("/").split("/")) if value != "/" else ()
+        raw = tuple(_without_trailing_separator(value[1:], "/").split("/")) if value != "/" else ()
         if any(part in ("", ".", "..") for part in raw):
             raise InspectionError("unsafe")
         return FolderPath("/", raw, raw, ("local",))

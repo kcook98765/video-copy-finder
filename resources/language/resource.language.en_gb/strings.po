@@ -771,3 +771,7 @@ msgstr ""
 msgctxt "#32200"
 msgid "Sidecar hints are unavailable on Windows because file read permissions are unverified."
 msgstr ""
+
+msgctxt "#32201"
+msgid "This Kodi build could not access the Windows metadata handle API."
+msgstr ""

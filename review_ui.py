@@ -7,7 +7,7 @@ REASONS = {"limit": 32133, "depth": 32134, "unavailable": 32135, "unsafe": 32136
            "unsupported": 32137, "changed": 32138, "empty_network": 32139,
            "ambiguous": 32140, "candidate": 32141, "visibility": 32192,
            "windows_metadata": 32193, "windows_unsafe": 32194, "windows_identity": 32195,
-           "windows_name": 32196, "windows_ancestor_limit": 32197}
+           "windows_name": 32196, "windows_ancestor_limit": 32197, "windows_handle": 32201}
 CATEGORIES = {"subtitles": 32142, "nfo": 32143, "art": 32144, "extras": 32145,
               "videos": 32146, "directories": 32147, "extra_dirs": 32148, "unknown": 32149}
 STATES = {"complete": 32023, "partial": 32024, "cancelled": 32025,

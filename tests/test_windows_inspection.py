@@ -29,11 +29,14 @@ class WindowsTree:
         self.before_scan = lambda _: None
         self.after_scan = lambda _: None
 
-    def lstat(self, path):
-        self.calls.append(("lstat", path))
+    def read_metadata(self, path):
+        self.calls.append(("metadata", path))
         if path not in self.nodes:
             raise OSError("mock media share disconnected")
-        return SimpleNamespace(**self.nodes[path])
+        info = self.nodes[path]
+        mode = windows_inspection._checked_mode(info["st_file_attributes"], info["st_reparse_tag"])
+        return (info["st_size"], info["st_dev"], info["st_ino"].to_bytes(16, "little"), mode,
+                info["st_file_attributes"], info["st_mtime_ns"], info["st_ctime_ns"], 7)
 
     @contextmanager
     def scandir(self, path):
@@ -59,8 +62,9 @@ class WindowsTree:
     @contextmanager
     def use(self):
         # The stub deliberately exposes no open, write, access, rename or delete APIs.
-        with (patch.object(windows_inspection, "os", self),
-              patch.dict(self.io.inspect.__globals__, os=SimpleNamespace(name="nt"))):
+        with patch.object(windows_inspection, "os", self), \
+                patch.object(windows_inspection, "_read_metadata", self.read_metadata), \
+                patch.dict(self.io.inspect.__globals__, os=SimpleNamespace(name="nt")):
             yield self.io
 
 
@@ -83,7 +87,8 @@ class WindowsInspection(unittest.TestCase):
                 with tree.use() as io:
                     snapshot = candidate_folder(folder_path(media + r"\Title.mkv"), io)
                     self.assertEqual(snapshot.state, "complete")
-                    self.assertEqual(io.local_ancestry(folder_path(media)), ((7, 1), (7, 2)))
+                    ids = ((7, (1).to_bytes(16, "little")), (7, (2).to_bytes(16, "little")))
+                    self.assertEqual(io.local_ancestry(folder_path(media)), ids)
                     empty = stable_folder(folder_path(media + r"\Empty"), io, 5)
                     self.assertEqual((empty.state, empty.entries, bool(empty.stamp)), ("complete", (), True))
                     health = folder_health(folder_path(media), io, hints=True)
@@ -97,21 +102,21 @@ class WindowsInspection(unittest.TestCase):
         for marker in (stat.FILE_ATTRIBUTE_REPARSE_POINT, stat.FILE_ATTRIBUTE_OFFLINE, 0x00400000):
             tree = WindowsTree()
             tree.nodes.update({path: metadata(2, directory=True), path + r"\Deep": metadata(3, directory=True)})
-            # The enumeration exposes a junction or placeholder that lstat would otherwise hide.
+            # Reject a reported junction or placeholder before asking for a handle.
             tree.listed[path] = {"st_file_attributes": stat.FILE_ATTRIBUTE_DIRECTORY | marker}
             with self.subTest(marker=marker), tree.use() as io:
                 self.assertEqual(stable_folder(folder_path(path + r"\Deep"), io, 5).reason, "windows_unsafe")
                 self.assertEqual(folder_health(folder_path(tree.base), io)["warnings"][0][1], "windows_unsafe")
-            self.assertNotIn(("lstat", path), tree.calls)
+            self.assertNotIn(("metadata", path), tree.calls)
             self.assertNotIn(("scandir", path), tree.calls)
 
-    def test_root_and_fresh_lstat_catch_file_type_and_reparse_changes(self):
+    def test_root_and_metadata_handles_catch_reparse_changes(self):
         base, path = "C:\\", r"C:\Films"
         tree = WindowsTree(base)
         tree.nodes[base]["st_reparse_tag"] = 0xA0000003
         with tree.use() as io:
             self.assertEqual(stable_folder(folder_path(path), io, 5).reason, "windows_unsafe")
-        self.assertEqual(tree.calls, [("lstat", base)])
+        self.assertEqual(tree.calls, [("metadata", base)])
         tree.nodes[base]["st_reparse_tag"] = 0
         tree.nodes[path] = metadata(2, directory=True, attrs=stat.FILE_ATTRIBUTE_DIRECTORY |
                                     stat.FILE_ATTRIBUTE_REPARSE_POINT)
@@ -119,7 +124,7 @@ class WindowsInspection(unittest.TestCase):
         tree.calls.clear()
         with tree.use() as io:
             self.assertEqual(stable_folder(folder_path(path), io, 5).reason, "windows_unsafe")
-        self.assertIn(("lstat", path), tree.calls)
+        self.assertIn(("metadata", path), tree.calls)
         self.assertNotIn(("scandir", path), tree.calls)
 
     def test_opaque_identity_metadata_or_disconnect_never_looks_empty(self):
@@ -203,6 +208,28 @@ class WindowsInspection(unittest.TestCase):
                 folder_path(raw)
         self.assertEqual(folder_path("C:/Media/").path, r"C:\Media")
         self.assertEqual(folder_path("//NAS/Share/Media/").path, r"\\NAS\Share\Media")
+
+    def test_only_one_trailing_separator_is_removed(self):
+        for plain, trailing in (("/media", "/media/"), ("smb://server/share", "smb://server/share/"),
+                                ("nfs://server/share", "nfs://server/share/"), ("C:/Media", "C:/Media/"),
+                                ("//NAS/Share/Media", "//NAS/Share/Media/")):
+            with self.subTest(plain=plain):
+                self.assertEqual(folder_path(plain), folder_path(trailing))
+                with self.assertRaises(InspectionError):
+                    folder_path(trailing + "/")
+
+    def test_true_id_collision_with_an_ancestor_stops_but_distinct_full_ids_work(self):
+        tree = WindowsTree()
+        root, movie = r"C:\Media", r"C:\Media\Beacon.mp4"
+        legacy_id = 134414961851656113
+        tree.nodes.update({root: metadata(legacy_id, directory=True), movie: metadata(legacy_id, size=8)})
+        with tree.use() as io:
+            snapshot = candidate_folder(folder_path(movie), io)
+            self.assertEqual((snapshot.state, snapshot.reason), ("partial", "windows_identity"))
+            tree.nodes[movie]["st_ino"] = (1 << 96) | legacy_id
+            snapshot = candidate_folder(folder_path(movie), io)
+            self.assertEqual(snapshot.state, "complete")
+            self.assertEqual(snapshot.entries[0].signature[2], ((1 << 96) | legacy_id).to_bytes(16, "little"))
 
     def test_holding_can_confirm_a_conflict_but_aliases_keep_absence_unverified(self):
         tree = WindowsTree()

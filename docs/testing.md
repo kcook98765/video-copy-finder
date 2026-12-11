@@ -1,6 +1,6 @@
 # Test Video Copy Finder
 
-Use a disposable Kodi profile and synthetic fixtures for the 0.1.9 draft. Video Copy Finder only reviews files and library entries. It has no background service.
+Use a disposable Kodi profile and synthetic fixtures for the 0.1.10 draft. Video Copy Finder only reviews files and library entries. It has no background service.
 
 [Watch the captioned Kodi 21.3 walkthrough](https://youtu.be/MZbU5WX9avg). The video shows 0.1.7. To follow it exactly, use the 0.1.7 test ZIP; older builds may have different scan names and shortcuts.
 
@@ -10,7 +10,7 @@ Use a disposable Kodi profile and synthetic fixtures for the 0.1.9 draft. Video 
 4. In a match group, highlight one entry and choose **Preview selected entry** from the actions. Try both **No retained-copy reference** and an explicit reference. Mark two entries with **OK**, open **Review shortlist**, highlight the second and preview it. Verify that only the highlighted candidate appears, with the reference you selected. Try this with exact bytes, a metadata or filename hint, and two Kodi rows sharing a path. Verify that **Confirm** cannot be selected and that backing out preserves the shortlist.
 5. Report your add-on version, Kodi version and platform, local/SMB/NFS source type, scan mode, roughly how many files were scanned, and what you expected versus what appeared. For a false match or missed pair, include anonymized example filenames and the label shown. Do not include login details, private paths, or an unredacted Kodi log. [Open a test report](https://github.com/kcook98765/video-copy-finder/issues/new?template=preview-test.md).
 
-The preview compares no frames or playback quality. ISO files are compared as whole images. On Windows and Kodi 22, check navigation and Windows paths in the private JSON. The new Windows inspection coverage uses mocked filesystem metadata on Linux. Native Windows/Piers remains unqualified.
+The preview compares no frames or playback quality. ISO files are compared as whole images. On Windows, check navigation and Windows paths in the private JSON. The 0.1.10 Windows changes were tested with mocked Win32 metadata on Linux. Native Windows qualification is pending.
 
 ## Cleanup inventory, Folder health and holding destinations
 
@@ -23,9 +23,11 @@ For native qualification, repeat with isolated Omega and Piers profiles using th
 
 ### Windows drive and UNC checks
 
+- For the Omega regression, use the exact 0.1.10 ZIP in a disposable Kodi 21.3 profile and record its SHA-256, the embedded Python version, and whether Kodi installed it or loaded an exact extraction. Use the existing synthetic media folder, video, artwork and holding conflict. Verify the parser accepts the paths as selected in Kodi, including one trailing separator. Use explicit failures in test scripts so optimized Kodi Python still checks expected states.
 - Start with an ordinary path such as `C:\TestMedia\Films`, then repeat on a disposable UNC share such as `\\TestNAS\Samples\Films` if available. Use the exact spelling shown in the folder chooser. The draft accepts legacy Win32 path lengths and checks up to 256 entries in each ancestor to confirm the named component. A larger ancestor, a missing volume or file ID, and case collisions can stop a check.
 - Compare Folder health sizes and the containing-folder inventory. Use disposable fixtures with a junction or symlink in an ancestor or listed entry, a directory renamed during inspection, or a disconnected UNC share. Those checks should stop with incomplete or unverified coverage. The Windows scan uses repeated path-based metadata checks and omits orphan-sidecar hints.
 - Test holding with an ordinary existing target file, a target inside a media root and a target name absent from the observed listing. Expect a conflict, overlap and an unverified destination respectively. Repeat with a mapped drive and UNC path to the same disposable share. A Windows path name or different volume/file IDs cannot rule out aliases.
+- If a check stops, record its exact reason and keep the fixture unchanged. The draft distinguishes an unavailable path, an unavailable handle API, and missing or inconsistent volume/file IDs. An inaccessible or unsupported provider must leave the destination unverified.
 
 ## Optional redacted report
 
