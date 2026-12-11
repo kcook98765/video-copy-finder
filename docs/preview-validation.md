@@ -53,3 +53,11 @@ Draft ZIP SHA-256 is `c5a5c3a0f416c9cc55f54dcaf500c41a47a2c99292ed5f27c85c97be8e
 
 - CPython 3.8 constructs Windows `st_ino` from the older 64-bit file index. The 0.1.10 draft obtains full 128-bit file IDs and volume serials with `GetFileInformationByHandleEx(FileIdInfo)`. It opens existing metadata handles with reparse traversal disabled at the final component, reads attributes and timestamps from the same handle, and keeps the existing ancestry rechecks. Unsupported or inconsistent identity still stops the preview. [CPython 3.8.15 Windows stat conversion](https://raw.githubusercontent.com/python/cpython/v3.8.15/Python/fileutils.c) · [Microsoft file ID reference](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/ns-fileapi-by_handle_file_information)
 - All 95 automated tests passed on Linux from the source and the extracted ZIP, with the extracted suite run under `python -O`. The package also passed Python 3.8 grammar, XML, localization and reproducibility checks. Win32 metadata handle tests used mocks. The 0.1.10 Windows GUI, installation and runtime remain unqualified.
+
+## 0.1.11 Windows zero-size listing draft
+
+Draft ZIP SHA-256 is `7eeac225e87b4a5958846ff8236473aea1005df9189e29eaed0980c658334fbb`.
+
+- The coordinator ran the exact 0.1.10 ZIP on disposable Windows Kodi 21.3 and Python 3.8.15. Full Win32 handle identity worked. Kodi listed the synthetic `Beacon.mp4` at zero bytes while the handle reported 34 bytes with matching modification time and attributes. A disposable-only probe that accepted this discrepancy passed inventory, Folder health rankings, the unmapped holding preview and the mapped conflict preview. The fixture digest stayed unchanged.
+- The 0.1.11 draft reopens the metadata handle when a regular file is listed at zero bytes, including a genuinely empty file. It uses the handle size only if both full metadata stamps match. A nonzero listing size must still agree with the handle size.
+- All 98 tests passed on Linux from the source and from the exact extracted draft, with both suites also run under `python -O`. Python 3.8 grammar, XML and reproducible ZIP validation passed. Exact 0.1.11 native Windows testing remains pending.

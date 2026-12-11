@@ -46,9 +46,18 @@ def _stamp(path, listing_info=None):
         listed = _shape(listing_info)
     stamp = _read_metadata(path.path)
     size, volume, file_id, mode, attrs, mtime, _, _ = stamp
-    if listing_info is not None and (listed != (mode, attrs) or mtime != listing_info.st_mtime_ns
-                                     or (mode == stat.S_IFREG and size != listing_info.st_size)):
-        raise InspectionError("changed")
+    if listing_info is not None:
+        if listed != (mode, attrs) or mtime != listing_info.st_mtime_ns:
+            raise InspectionError("changed")
+        if mode == stat.S_IFREG:
+            listed_size = listing_info.st_size
+            if listed_size == 0:
+                # Kodi's Windows enumeration can report zero for a nonempty file.
+                # Reopen the metadata handle and compare the entire stamp, even for empty files.
+                if _read_metadata(path.path) != stamp:
+                    raise InspectionError("changed")
+            elif listed_size != size:
+                raise InspectionError("changed")
     if not volume or not any(file_id):
         raise InspectionError("windows_identity")
     return stamp

@@ -231,6 +231,57 @@ class WindowsInspection(unittest.TestCase):
             self.assertEqual(snapshot.state, "complete")
             self.assertEqual(snapshot.entries[0].signature[2], ((1 << 96) | legacy_id).to_bytes(16, "little"))
 
+    def test_zero_listed_size_uses_two_matching_handle_reads_for_nonempty_and_empty_files(self):
+        tree = WindowsTree()
+        root, movie, empty, art = (r"C:\Media", r"C:\Media\Beacon.mp4", r"C:\Media\Empty.mp4",
+                                   r"C:\Media\poster.jpg")
+        tree.nodes.update({root: metadata(2, directory=True),
+                           movie: metadata(3, size=34, mtime=1797022585165611300),
+                           empty: metadata(4), art: metadata(5, size=80)})
+        tree.listed.update({movie: {"st_size": 0}, art: {"st_size": 0}})
+        with tree.use() as io:
+            snapshot = candidate_folder(folder_path(movie), io)
+            self.assertEqual(snapshot.state, "complete")
+            self.assertEqual({entry.name: entry.size for entry in snapshot.entries},
+                             {"Beacon.mp4": 34, "Empty.mp4": 0, "poster.jpg": 80})
+            for path in (movie, empty, art):
+                self.assertEqual(tree.calls.count(("metadata", path)), 4)
+            health = folder_health(folder_path(root), io)
+            self.assertEqual((health["state"], health["art"][0][0], health["folders"][0][:2]),
+                             ("complete", 80, (114, 80)))
+
+    def test_zero_listed_size_stops_if_the_second_handle_stamp_changes(self):
+        root, movie = r"C:\Media", r"C:\Media\Beacon.mp4"
+        for size, field, changed in ((34, "st_size", 35), (0, "st_size", 1),
+                                     (34, "st_ino", 9), (34, "st_mtime_ns", 19)):
+            with self.subTest(size=size, field=field):
+                tree = WindowsTree()
+                tree.nodes.update({root: metadata(2, directory=True), movie: metadata(3, size=size)})
+                tree.listed[movie] = {"st_size": 0}
+
+                def read(path):
+                    if path == movie and ("metadata", movie) in tree.calls:
+                        tree.nodes[movie][field] = changed
+                    return tree.read_metadata(path)
+
+                with tree.use() as io, patch.object(windows_inspection, "_read_metadata", read):
+                    snapshot = candidate_folder(folder_path(movie), io)
+                    self.assertEqual((snapshot.state, snapshot.reason, snapshot.entries), ("partial", "changed", ()))
+                    self.assertEqual(tree.calls.count(("metadata", movie)), 2)
+
+    def test_positive_listed_size_and_zero_size_with_other_mismatches_still_stop(self):
+        root, movie = r"C:\Media", r"C:\Media\Beacon.mp4"
+        for listed in ({"st_size": 33}, {"st_size": 0, "st_mtime_ns": 19},
+                       {"st_size": 0, "st_file_attributes": stat.FILE_ATTRIBUTE_READONLY}):
+            with self.subTest(listed=listed):
+                tree = WindowsTree()
+                tree.nodes.update({root: metadata(2, directory=True), movie: metadata(3, size=34)})
+                tree.listed[movie] = listed
+                with tree.use() as io:
+                    snapshot = candidate_folder(folder_path(movie), io)
+                self.assertEqual((snapshot.state, snapshot.reason, snapshot.entries), ("partial", "changed", ()))
+                self.assertEqual(tree.calls.count(("metadata", movie)), 1)
+
     def test_holding_can_confirm_a_conflict_but_aliases_keep_absence_unverified(self):
         tree = WindowsTree()
         media, holding = r"C:\Media", r"C:\Holding"
@@ -242,6 +293,7 @@ class WindowsInspection(unittest.TestCase):
             self.assertEqual(holding_preview(candidate, [(source, target)], (), io),
                              ("windows_alias", folder_path(leaf)))
             tree.nodes[leaf] = metadata(4, size=10)
+            tree.listed[leaf] = {"st_size": 0}
             self.assertEqual(holding_preview(candidate, [(source, target)], (), io)[0], "conflict")
             self.assertEqual(holding_preview(candidate, [(source, source)], (), io)[0], "overlap")
             tree.nodes[holding]["st_ino"] = 2
