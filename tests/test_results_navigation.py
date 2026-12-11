@@ -57,6 +57,17 @@ class Navigation(unittest.TestCase):
         self.assertEqual(hits, ["redacted"])
 
 class Feedback(unittest.TestCase):
+    def test_kodi_video_source_inventory_distinguishes_empty_partial_and_failed(self):
+        app = load_app()
+        with patch.object(app, "rpc", return_value={"limits": {"start": 0, "end": 0, "total": 0}}):
+            self.assertEqual(app.video_sources(), ())
+        with patch.object(app, "rpc", return_value={"limits": {"start": 0, "end": 1, "total": 2},
+                                                    "sources": [{"file": "/synthetic/Movies"}]}):
+            self.assertEqual(app.video_sources(), ("/synthetic/Movies", None))
+        with patch.object(app, "rpc", side_effect=RuntimeError):
+            self.assertEqual(app.video_sources(), (None,))
+            self.assertFalse(app.shows_hidden_files())
+
     def test_folder_setup_add_deduplicate_remove_and_start(self):
         app = load_app()
         options = []
@@ -136,18 +147,18 @@ class Shortlist(unittest.TestCase):
         self.assertEqual(app.resolution({"streamdetails": {
             "video": [{"width": 1920, "height": 1080}]}}), (1920, 1080))
 
-    def test_simulated_confirm_has_no_command_and_cannot_modify_shortlist(self):
+    def test_preview_dispatches_only_highlighted_entry_from_group_and_shortlist(self):
         app = load_app()
-        picked = {("movie", 1): (("movie", 1), "cut A", "/A/cut.mkv")}
-        original = picked.copy()
-        views, details = [], []
-        responses = iter([("preview", 0, 201), (None, 0, 201), ("row", 0, 100), None, None])
-        app.D = SimpleNamespace(select=lambda *a: 1)
-        app.select_results = lambda path, title, subtitle, rows, actions, **kw: (
-            views.append((title, rows, actions)), next(responses))[1]
-        app.show_match = lambda title, text: details.append(text)
-        app.browse_review("Shortlist", 32107, None, picked)
-        self.assertEqual(views[1][0], "32122")
-        self.assertIn(("32104", None), views[1][2])
-        self.assertEqual(picked, original)
-        self.assertEqual(details, ["/A/cut.mkv"])
+        keys = [("movie", 1), ("movie", 2)]
+        entries = [(key, f"Cut {i}", f"/media/Cut {i}.mkv") for i, key in enumerate(keys)]
+        picked, callbacks, calls = {}, {}, []
+        review = SimpleNamespace(cleanup=lambda raw, label, evidence, count, at, **kw:
+                                 calls.append((raw, evidence, count, at(0)[0])))
+        inspect = app.inspect_group(review, keys, lambda i: (entries[i][2], entries[i][1]), 32188)
+        responses = iter([("preview", 0, 203), ("row", 0, 100), ("row", 1, 100),
+                          ("review", 1, 200), ("preview", 1, 200), None, None])
+        app.select_results = lambda *a, **kw: next(responses)
+        app.browse_review("Group", 32106, entries, picked, inspect=inspect, shortlist_checks=callbacks)
+        self.assertEqual(picked, dict(zip(keys, entries)))
+        self.assertEqual(calls, [("/media/Cut 0.mkv", 32188, 1, "/media/Cut 1.mkv"),
+                                 ("/media/Cut 1.mkv", 32188, 1, "/media/Cut 0.mkv")])

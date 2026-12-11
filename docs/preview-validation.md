@@ -30,3 +30,11 @@ Candidate ZIP SHA-256: `4f8587e258abb3c6133f7e6f9bc8af9d8b28ee2b094b2de99537a462
 - Both simulation previews remained disabled for confirmation. Both export types still worked, and no synthetic media changed. Windows/Kodi 22 and live SMB/NFS were not retested.
 
 - [Captioned 0.1.7 walkthrough](https://youtu.be/MZbU5WX9avg): Kodi 21.3 with eight fictional library entries, both scan modes, and the disabled simulation confirmation. The folder scan included nine synthetic files across two selected folders; media was unchanged.
+
+## 0.1.8 read-only draft
+
+Draft ZIP SHA-256 is `c4bb2739291e8bf958f0ba1501881eebbcecdc9c1d7168a436ee73b1d4e1099a`. The local build reproduced the identical ZIP and verified the add-on and skin XML, localization IDs, runtime dependencies and archived file contents.
+
+- All 75 automated tests passed. Coverage includes both scan modes and both exports, selecting exactly one candidate from a group or shortlist, explicit reference selection, disabled confirmation, folder limits, artwork sizes, conservative sidecar hints, cancellation, and holding conflicts, overlap and unknown states.
+- Temporary local filesystem fixtures exercised real metadata, no-follow traversal and empty directories. Mocked Kodi dialogs and SMB/NFS adapters exercised UI dispatch, credential redaction, filtered and ambiguous listings, target conflicts, and empty or disconnected network responses.
+- The prior Omega result above applies to 0.1.7. For 0.1.8, the available Omega binary failed to load its runtime libraries and the local container cache was inaccessible. A Piers runtime was unavailable. Follow the disposable Omega/Piers plan in the [tester guide](testing.md) to complete native qualification. Real SMB/NFS remains unverified.

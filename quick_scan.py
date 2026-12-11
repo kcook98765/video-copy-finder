@@ -8,7 +8,7 @@ FIELDS = ("file", "title", "year", "uniqueid", "playcount", "runtime", "streamde
 DETAILS = ("title", "year", "uniqueid", "playcount", "runtime", "streamdetails")
 
 
-def read_movies(rpc, cancelled=lambda: False, page_size=250):
+def read_movies(rpc, cancelled=lambda: False, page_size=250, *, review_paths=None):
     if not isinstance(page_size, int) or not 1 <= page_size <= 1000:
         raise ValueError("invalid page size")
     offset = 0
@@ -41,6 +41,8 @@ def read_movies(rpc, cancelled=lambda: False, page_size=250):
                 raise RuntimeError("duplicate or invalid library ID")
             seen.add(movie_id)
             path = row.get("file")
+            if review_paths is not None and isinstance(path, str) and path:
+                review_paths[movie_id] = path
             # The exact internal key and redacted display path are deliberately separate.
             safe_name = display_path(path)
             key = sha256(path.encode("utf-8", "surrogatepass")).hexdigest() if isinstance(path,str) and path else ""

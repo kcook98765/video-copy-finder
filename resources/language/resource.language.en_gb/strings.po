@@ -461,17 +461,281 @@ msgid "Filter by title, year or resolution"
 msgstr ""
 
 msgctxt "#32120"
-msgid "Preview an action"
+msgid "Preview selected entry"
 msgstr ""
 
-msgctxt "#32121"
-msgid "Move to holding folder (simulation)"
+msgctxt "#32124"
+msgid "Inspect containing folder"
 msgstr ""
 
-msgctxt "#32122"
-msgid "Delete (simulation)"
+msgctxt "#32125"
+msgid "Preview holding destination"
 msgstr ""
 
-msgctxt "#32123"
-msgid "{} marked entries · Simulation only; no files will change"
+msgctxt "#32126"
+msgid "Configure holding folders"
+msgstr ""
+
+msgctxt "#32127"
+msgid "Set a holding folder for a source · this session"
+msgstr ""
+
+msgctxt "#32128"
+msgid "{} → {}"
+msgstr ""
+
+msgctxt "#32129"
+msgid "Forget this mapping?\n{}"
+msgstr ""
+
+msgctxt "#32130"
+msgid "Choose the media source root"
+msgstr ""
+
+msgctxt "#32131"
+msgid "Choose an existing holding folder"
+msgstr ""
+
+msgctxt "#32132"
+msgid "This session can hold up to 32 source mappings."
+msgstr ""
+
+msgctxt "#32133"
+msgid "The entry limit was reached."
+msgstr ""
+
+msgctxt "#32134"
+msgid "The folder depth limit was reached."
+msgstr ""
+
+msgctxt "#32135"
+msgid "A folder or entry was unavailable or unreadable."
+msgstr ""
+
+msgctxt "#32136"
+msgid "An unsupported location, link or unsafe entry was encountered."
+msgstr ""
+
+msgctxt "#32137"
+msgid "This platform cannot safely inspect the local folder without following links."
+msgstr ""
+
+msgctxt "#32138"
+msgid "The listing or its metadata changed during the check."
+msgstr ""
+
+msgctxt "#32139"
+msgid "Kodi VFS returned no entries. The share may be empty, unavailable or disconnected."
+msgstr ""
+
+msgctxt "#32140"
+msgid "The listing or source mapping was ambiguous."
+msgstr ""
+
+msgctxt "#32141"
+msgid "The selected video could not be confirmed in its containing folder."
+msgstr ""
+
+msgctxt "#32142"
+msgid "Subtitles"
+msgstr ""
+
+msgctxt "#32143"
+msgid "NFO files"
+msgstr ""
+
+msgctxt "#32144"
+msgid "Artwork"
+msgstr ""
+
+msgctxt "#32145"
+msgid "Files named like extras"
+msgstr ""
+
+msgctxt "#32146"
+msgid "Other videos"
+msgstr ""
+
+msgctxt "#32147"
+msgid "Subdirectories"
+msgstr ""
+
+msgctxt "#32148"
+msgid "Subdirectories named like extras"
+msgstr ""
+
+msgctxt "#32149"
+msgid "Unknown or skipped entries"
+msgstr ""
+
+msgctxt "#32150"
+msgid "Truncated"
+msgstr ""
+
+msgctxt "#32151"
+msgid "Unverified"
+msgstr ""
+
+msgctxt "#32152"
+msgid "Choose a retained-copy reference"
+msgstr ""
+
+msgctxt "#32153"
+msgid "No retained-copy reference"
+msgstr ""
+
+msgctxt "#32154"
+msgid "Candidate · {}"
+msgstr ""
+
+msgctxt "#32155"
+msgid "Retained-copy reference · {}"
+msgstr ""
+
+msgctxt "#32156"
+msgid "Multiple Kodi rows can refer to this one path. It represents one path and may affect several library entries."
+msgstr ""
+
+msgctxt "#32157"
+msgid "Stopped. The holding folder overlaps a known media location."
+msgstr ""
+
+msgctxt "#32158"
+msgid "Stopped. Destination conflict or source overlap could not be fully checked."
+msgstr ""
+
+msgctxt "#32159"
+msgid "The target name was absent from the observed destination listing. This check is a snapshot."
+msgstr ""
+
+msgctxt "#32160"
+msgid "Stopped. A file or folder already occupies the proposed location or blocks its parent path."
+msgstr ""
+
+msgctxt "#32161"
+msgid "Stopped. Configure a holding folder for this source from the add-on menu first."
+msgstr ""
+
+msgctxt "#32162"
+msgid "Stopped. The candidate folder changed or became unavailable during the destination check."
+msgstr ""
+
+msgctxt "#32163"
+msgid "Preview only. Kodi sources and scan roots can omit active media locations. Mounts and network aliases can disguise overlap."
+msgstr ""
+
+msgctxt "#32164"
+msgid "Stopped. Any entries shown are observations from an incomplete check."
+msgstr ""
+
+msgctxt "#32165"
+msgid "The directory was observed empty."
+msgstr ""
+
+msgctxt "#32166"
+msgid "Immediate entries only, up to {}. Categories use names and extensions. Subdirectories, contents, shared artwork and subtitle ownership are unverified."
+msgstr ""
+
+msgctxt "#32167"
+msgid "Folder health"
+msgstr ""
+
+msgctxt "#32168"
+msgid "Include possible orphan and uncertain sidecar hints based on filenames?"
+msgstr ""
+
+msgctxt "#32169"
+msgid "Inventory budget used · {} of {} entries"
+msgstr ""
+
+msgctxt "#32170"
+msgid "Observed artwork files · {}  |  Inspected folders · {}"
+msgstr ""
+
+msgctxt "#32171"
+msgid "Sizes cover verified observations only and may be incomplete. Sidecar hints are unavailable for incomplete scans."
+msgstr ""
+
+msgctxt "#32172"
+msgid "{} scope warnings in total"
+msgstr ""
+
+msgctxt "#32173"
+msgid "Largest artwork files · up to {}"
+msgstr ""
+
+msgctxt "#32174"
+msgid "Folders by artwork bytes · up to {}"
+msgstr ""
+
+msgctxt "#32175"
+msgid "Folders by total bytes · up to {}"
+msgstr ""
+
+msgctxt "#32176"
+msgid "{:,} B total · {:,} B artwork · {}"
+msgstr ""
+
+msgctxt "#32177"
+msgid "Likely orphan sidecars · {} found"
+msgstr ""
+
+msgctxt "#32178"
+msgid "Uncertain sidecars · {} found"
+msgstr ""
+
+msgctxt "#32179"
+msgid "Sidecar lists show up to 20 examples each. Shared or generic art and subtitles, unindexed videos, and unknown file types can affect these hints. Use them for review only."
+msgstr ""
+
+msgctxt "#32180"
+msgid "Logical file sizes, including subfolders within scope. Links are skipped. No file contents are opened. Budget · {} entries."
+msgstr ""
+
+msgctxt "#32181"
+msgid "Sidecar hints are unavailable on Kodi network paths. VFS may hide entries or return an unverifiable empty listing."
+msgstr ""
+
+msgctxt "#32182"
+msgid "Choose a read-only check for this item. Evidence and the reference are from the scan."
+msgstr ""
+
+msgctxt "#32183"
+msgid "Stopped. The selected item's I/O path is ambiguous, missing or unsupported."
+msgstr ""
+
+msgctxt "#32184"
+msgid "One selected entry · read-only"
+msgstr ""
+
+msgctxt "#32185"
+msgid "Checking folder metadata…"
+msgstr ""
+
+msgctxt "#32186"
+msgid "Stopped. The folder check was cancelled."
+msgstr ""
+
+msgctxt "#32187"
+msgid "The scan verified identical bytes with SHA-256. Current file contents and storage identity are unverified."
+msgstr ""
+
+msgctxt "#32188"
+msgid "Kodi metadata matches a provider ID. Versions and file contents may differ."
+msgstr ""
+
+msgctxt "#32189"
+msgid "Kodi title and year match. File contents are unverified."
+msgstr ""
+
+msgctxt "#32190"
+msgid "The names match a filename heuristic. File contents are unverified."
+msgstr ""
+
+msgctxt "#32191"
+msgid "Kodi row {} · {}"
+msgstr ""
+
+msgctxt "#32192"
+msgid "Kodi can hide entries from its network listing. Visibility of hidden files could not be verified."
 msgstr ""

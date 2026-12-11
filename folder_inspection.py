@@ -1,0 +1,375 @@
+"""Bounded metadata-only inspections for cleanup, health and holding previews."""
+from dataclasses import dataclass, field
+import ntpath
+import os
+import re
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
+
+from full_scan import VIDEO
+from paths import display_path
+
+PREVIEW_LIMIT = 256
+HEALTH_LIMIT = 4096
+HEALTH_DEPTH = 16
+TOP = 20
+ART = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif"})
+SUB = frozenset({".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".smi", ".sup"})
+ART_NAMES = frozenset({"art", "poster", "fanart", "thumb", "landscape", "banner", "clearart",
+                       "clearlogo", "discart", "folder", "cover", "backdrop", "logo", "keyart"})
+GENERIC = ART_NAMES | {"movie", "tvshow", "season", "subtitle", "subtitles", "default"}
+EXTRAS = re.compile(r"(?:^|[ ._-])(?:extras?|featurettes?|trailers?|behind[ ._-]the[ ._-]scenes)(?:$|[ ._-])")
+SHARED = re.compile(r"(?:season[ ._-]*\d+|(?:english|forced|commentary|subtitles?)(?:[ ._-].*)?)")
+ART_SUFFIX = re.compile(r"-(?:" + "|".join(sorted(ART_NAMES)) + r")$")
+SUB_SUFFIX = re.compile(r"(?:\.(?:forced|sdh|cc|[a-z]{2,3})){1,3}$")
+
+
+class InspectionError(OSError):
+    """Carry a fixed reason code. Never include a native exception or raw path."""
+
+
+def network_name(name):
+    if not isinstance(name, str) or len(name) > 1024:
+        raise InspectionError("unsafe")
+    decoded = unquote(name)
+    nested = unquote(decoded)
+    if (nested in ("", ".", "..") or set(nested) & set("/\\?#|")
+            or not all(c.isprintable() for c in nested)):
+        raise InspectionError("unsafe")
+    return decoded
+
+
+@dataclass(frozen=True)
+class FolderPath:
+    base: str = field(repr=False)
+    parts: tuple
+    raw_parts: tuple = field(repr=False)
+    namespace: tuple
+    fold: bool = False
+
+    @property
+    def path(self):
+        if self.remote:
+            return self.base + "/".join(self.raw_parts)
+        sep = "\\" if self.fold else "/"
+        return self.base + sep.join(self.raw_parts)
+
+    @property
+    def remote(self):
+        return self.namespace[0] in ("smb", "nfs")
+
+    def key(self, name):
+        return name.casefold() if self.fold else name
+
+    def relative_to(self, parent):
+        prefix = tuple(map(self.key, parent.parts))
+        if self.namespace == parent.namespace and tuple(map(self.key, self.parts[:len(prefix)])) == prefix:
+            return self.parts[len(prefix):]
+        return None
+
+    def parent(self):
+        return FolderPath(self.base, self.parts[:-1], self.raw_parts[:-1], self.namespace, self.fold)
+
+    def child(self, name, raw=None):
+        if len(name) > 1024 or not all(c.isprintable() for c in name):
+            raise InspectionError("unsafe")
+        if self.remote:
+            raw = quote(name, safe="") if raw is None else raw
+            if network_name(raw) != name:
+                raise InspectionError("unsafe")
+        elif (name in ("", ".", "..") or "/" in name
+              or (self.fold and (set(name) & set('\\:*?"<>|') or name.endswith((" ", "."))
+                                 or re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])", name.split(".")[0], re.I)))):
+            raise InspectionError("unsafe")
+        return FolderPath(self.base, self.parts + (name,), self.raw_parts + (raw or name,),
+                          self.namespace, self.fold)
+
+
+def folder_path(value):
+    """Separate credentials for I/O from component identity and display."""
+    if not value or not isinstance(value, str) or len(value) > 8192 or not all(c.isprintable() for c in value):
+        raise InspectionError("unsafe")
+    if "://" in value:
+        try:
+            u = urlsplit(value)
+            if (u.scheme not in ("smb", "nfs") or u.query or u.fragment or "|" in value
+                    or not u.hostname or not u.path.startswith("/") or display_path(value).startswith("[")):
+                raise InspectionError("unsafe")
+            raw = tuple(u.path[1:].removesuffix("/").split("/"))
+            parts = tuple(map(network_name, raw))
+            host = u.hostname.casefold().rstrip(".")
+            port = u.port or (445 if u.scheme == "smb" else 2049)
+            return FolderPath(urlunsplit((u.scheme, u.netloc, "/", "", "")), parts, raw,
+                              (u.scheme, host, port), u.scheme == "smb")
+        except ValueError:
+            raise InspectionError("unsafe") from None
+    if re.match(r"^(?:[A-Za-z]:[\\/]|\\\\)", value):
+        drive, tail = ntpath.splitdrive(value.replace("/", "\\"))
+        if drive.startswith(("\\\\?\\", "\\\\.\\")) or not drive or (drive.startswith("\\\\") and drive.count("\\") != 3):
+            raise InspectionError("unsafe")
+        base = drive + "\\"
+        path = FolderPath(base, (), (), ("windows", drive.casefold()), True)
+        for part in tail.strip("\\").split("\\") if tail.strip("\\") else ():
+            path = path.child(part)
+        return path
+    if value.startswith("/") and not value.startswith("//"):
+        raw = tuple(value[1:].removesuffix("/").split("/")) if value != "/" else ()
+        if any(part in ("", ".", "..") for part in raw):
+            raise InspectionError("unsafe")
+        return FolderPath("/", raw, raw, ("local",))
+    raise InspectionError("unsafe")
+
+
+@dataclass(frozen=True)
+class Entry:
+    name: str
+    raw: str
+    kind: str
+    signature: tuple
+
+    @property
+    def size(self):
+        return self.signature[0]
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    entries: tuple = ()
+    state: str = "complete"
+    reason: str = ""
+    stamp: tuple = ()
+
+
+def stable_folder(path, io, limit, check=lambda: None):
+    """Compare two bounded snapshots. Retain observations separately from status."""
+    first = ()
+    try:
+        check()
+        stamp, first, reason = io.inspect(path, limit, check)
+        check()
+        if reason and reason != "visibility":
+            return Snapshot(first, "truncated" if reason == "limit" else "partial", reason)
+        after, second, after_reason = io.inspect(path, limit, check)
+        check()
+        if after_reason and after_reason != "visibility":
+            return Snapshot(first, "truncated" if after_reason == "limit" else "partial", after_reason)
+        if stamp != after or first != second or reason != after_reason:
+            return Snapshot(first, "partial", "changed")
+        if reason == "visibility":
+            return Snapshot(first, "partial", reason, stamp)
+        return Snapshot(first, stamp=stamp)
+    except InterruptedError:
+        raise
+    except InspectionError as error:
+        return Snapshot(first, "partial" if first else "unverified", error.args[0])
+    except (OSError, RuntimeError, ValueError):
+        return Snapshot(first, "partial" if first else "unverified", "unavailable")
+
+
+def find_entry(snapshot, path, name):
+    return next((e for e in snapshot.entries if path.key(e.name) == path.key(name)), None)
+
+
+def candidate_folder(path, io, check=lambda: None):
+    if not path.parts or (path.remote and len(path.parts) < 2):
+        return Snapshot(state="unverified", reason="unsafe")
+    parent = path.parent()
+    snapshot = stable_folder(parent, io, PREVIEW_LIMIT, check)
+    if snapshot.state == "complete":
+        entry = find_entry(snapshot, parent, path.parts[-1])
+        if not entry or entry.kind != "file":
+            return Snapshot(snapshot.entries, "partial", "candidate")
+    return snapshot
+
+
+def entry_category(entry):
+    extra = bool(EXTRAS.search(entry.name.casefold()))
+    if entry.kind == "directory":
+        return "extra_dirs" if extra else "directories"
+    if entry.kind != "file":
+        return "unknown"
+    ext = os.path.splitext(entry.name)[1].lower()
+    if ext in SUB:
+        return "subtitles"
+    if ext == ".nfo":
+        return "nfo"
+    if ext in ART:
+        return "art"
+    if extra:
+        return "extras"
+    if ext in VIDEO:
+        return "videos"
+    return "unknown"
+
+
+def _sidecars(entries, path):
+    videos = set()
+    sidecars = []
+    uncertain_context = False
+    for entry in entries:
+        stem, ext = os.path.splitext(entry.name.casefold())
+        if entry.kind == "file" and ext in VIDEO:
+            videos.add(stem)
+        elif entry_category(entry) in ("art", "nfo", "subtitles"):
+            sidecars.append((entry, stem, ext))
+        else:
+            uncertain_context = True
+    for entry, stem, ext in sidecars:
+        base = stem
+        if ext in SUB:
+            base = SUB_SUFFIX.sub("", stem)
+        elif ext in ART:
+            base = ART_SUFFIX.sub("", stem)
+        if stem in GENERIC or base in GENERIC or not base or SHARED.fullmatch(base):
+            bucket = "uncertain"
+        elif (base in videos or stem in videos
+              or any(stem.startswith(video + ".") or stem.startswith(video + "-") for video in videos)):
+            continue
+        elif (not videos or uncertain_context or len(re.findall(r"[\w]+", base)) < 2
+              or any(base.startswith(v) or v.startswith(base) for v in videos)):
+            bucket = "uncertain"
+        else:
+            bucket = "likely"
+        yield bucket, (entry.size, display_path(path.child(entry.name, entry.raw).path))
+
+
+def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
+                  max_entries=HEALTH_LIMIT, max_depth=HEALTH_DEPTH, hints=False):
+    """Stack and report memory grow only with the accepted entry budget."""
+    remaining = max_entries
+    todo = [(root, 0, None)]
+    folders = []
+    artwork = []
+    warnings = []
+    sidecars = {"likely": [], "uncertain": []}
+    state = "complete"
+
+    def check():
+        if cancelled():
+            raise InterruptedError
+
+    try:
+        while todo:
+            check()
+            path, depth, parent = todo.pop()
+            label = display_path(path.path)
+            if remaining <= 0:
+                warnings.append((label, "limit"))
+                break
+            remaining -= 1  # Also bound work on empty, unsafe or inaccessible folders.
+            update(max_entries - remaining, max_entries)
+            if depth > max_depth:
+                warnings.append((label, "depth"))
+                continue
+            snapshot = stable_folder(path, io, remaining, check)
+            remaining -= len(snapshot.entries)
+            if snapshot.state != "complete":
+                warnings.append((label, snapshot.reason))
+                if snapshot.reason != "visibility":
+                    continue
+            index = len(folders)
+            # Subtotals roll up in reverse visit order after all reads.
+            totals = [0, 0, label, parent]
+            folders.append(totals)
+            for entry in snapshot.entries:
+                child = path.child(entry.name, entry.raw)
+                if entry.kind == "directory":
+                    todo.append((child, depth + 1, index))
+                else:
+                    totals[0] += entry.size
+                    if entry_category(entry) == "art":
+                        totals[1] += entry.size
+                        artwork.append((entry.size, display_path(child.path)))
+            if hints and not path.remote:
+                for kind, finding in _sidecars(snapshot.entries, path):
+                    sidecars[kind].append(finding)
+    except InterruptedError:
+        state = "cancelled"
+    except InspectionError as error:
+        warnings.append((label, error.args[0]))
+    if state != "cancelled" and warnings:
+        state = "truncated" if any(reason in ("limit", "depth") for _, reason in warnings) else "partial"
+    for size, art, _, parent in reversed(folders):
+        if parent is not None:
+            folders[parent][0] += size
+            folders[parent][1] += art
+    ranked = [(size, art, label) for size, art, label, _ in folders]
+    return {"state": state, "art": sorted(artwork, reverse=True)[:TOP],
+            "folders": sorted(ranked, reverse=True)[:TOP],
+            "art_folders": sorted(ranked, key=lambda row: (row[1], row[0], row[2]), reverse=True)[:TOP],
+            "counts": (len(artwork), len(folders)),
+            "sidecars": {kind: sorted(items, reverse=True)[:TOP] if state == "complete" else []
+                         for kind, items in sidecars.items()},
+            "sidecar_counts": {kind: len(items) if state == "complete" else 0 for kind, items in sidecars.items()},
+            "warnings": warnings[:TOP], "warning_count": len(warnings)}
+
+
+def overlap(a, b):
+    return a.relative_to(b) is not None or b.relative_to(a) is not None
+
+
+def holding_preview(candidate, mappings, media_roots, io, check=lambda: None):
+    matches = [(source, target, rel) for source, target in mappings
+               if (rel := candidate.relative_to(source))]
+    matches.sort(key=lambda match: len(match[0].parts), reverse=True)
+    if not matches:
+        return "unmapped", None
+    source, target, relative = matches[0]
+    if len(matches) > 1 and len(matches[1][0].parts) == len(source.parts):
+        return "ambiguous", None
+    try:
+        dest = target
+        for part in relative:
+            dest = dest.child(part)
+        roots = [candidate.parent(), *(s for s, _ in mappings)]
+        unknown_roots = False
+        for root in media_roots:
+            try:
+                roots.append(folder_path(root))
+            except InspectionError:
+                unknown_roots = True
+        if any(overlap(root, target) for root in roots):
+            return "overlap", dest
+        if not target.remote:
+            target_ids = io.local_ancestry(target)
+            for root in roots:
+                if root.remote:
+                    continue
+                try:
+                    media_ids = io.local_ancestry(root)
+                except OSError:
+                    unknown_roots = True
+                    continue
+                if media_ids[-1] in target_ids or target_ids[-1] in media_ids:
+                    return "overlap", dest
+    except (OSError, RuntimeError, ValueError):
+        return "unknown", locals().get("dest")
+    if len(relative) > HEALTH_DEPTH:
+        return "unknown", dest
+    current = target
+    observed = []
+    budget = HEALTH_LIMIT
+    status = "unknown"
+    for index, part in enumerate(relative):
+        if budget <= 0:
+            return "unknown", dest
+        limit = min(PREVIEW_LIMIT, budget)
+        snapshot = stable_folder(current, io, limit, check)
+        if snapshot.state != "complete":
+            return "unknown", dest
+        budget -= len(snapshot.entries) + 1
+        observed.append((current, snapshot, limit))
+        entry = find_entry(snapshot, current, part)
+        if not entry:
+            if any(item.name.casefold() == part.casefold() for item in snapshot.entries):
+                return "unknown", dest
+            status = "not_listed"
+            break
+        if entry.kind != "directory" or index == len(relative) - 1:
+            status = "conflict"
+            break
+        current = current.child(entry.name, entry.raw)
+    # Check all observed prefixes again, including the target root, before reporting.
+    for path, snapshot, limit in reversed(observed):
+        if stable_folder(path, io, limit, check) != snapshot:
+            return "unknown", dest
+    return ("unknown" if unknown_roots and status != "conflict" else status), dest

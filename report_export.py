@@ -3,8 +3,9 @@ import json
 import os
 import re
 from collections import Counter
-from urllib.parse import unquote, urlsplit, urlunsplit
 from uuid import uuid4
+
+from paths import report_path as private_path
 
 MATCHES = {
     "same_path": "Multiple Kodi entries refer to the same path.",
@@ -93,36 +94,8 @@ def save_report(folder, report):
     return name
 
 
-_URI = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
 _QUICK_KINDS = ("same_path", "same_title_id", "title_year_hint")
 _PRIVATE_NOTICE = "Private report: contains names and paths. Do not share it publicly."
-
-
-def private_path(value):
-    """Keep filesystem paths; expose only the path/host of supported network URLs."""
-    if not isinstance(value, str) or not value:
-        return None
-    uri = value.lstrip()
-    if not _URI.match(uri):
-        return value
-    try:
-        # Kodi permits HTTP headers and other options after a pipe. None belong
-        # in the export, even when the URI appears in a selected scan root.
-        parsed = urlsplit(uri.split("|", 1)[0])
-        if parsed.scheme.lower() not in {"smb", "nfs", "http", "https"}:
-            return "[non-file Kodi path]"
-        host = parsed.netloc.rsplit("@", 1)[-1]
-        # Refuse malformed or ambiguous authority fields rather than emitting
-        # what might be userinfo misparsed as a host (including encoded forms).
-        decoded_host = unquote(host)
-        if (not parsed.hostname or set(decoded_host) & set("@/?#|" + chr(92))
-                or any(not c.isprintable() or c.isspace() for c in decoded_host)
-                or "://" in unquote(parsed.path)):
-            return "[unavailable path]"
-        _ = parsed.port  # Also reject a malformed or non-numeric port field.
-        return urlunsplit((parsed.scheme, host, parsed.path, "", ""))
-    except ValueError:
-        return "[unavailable path]"
 
 
 def _known_int(value):

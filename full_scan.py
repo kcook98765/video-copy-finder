@@ -12,7 +12,7 @@ BLOCK = 1024 * 1024
 
 
 def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
-               max_entries=100_000, max_depth=40):
+               max_entries=100_000, max_depth=40, *, review_paths=None):
     """Adapter: listdir(path) -> (directories, files) of child paths,
     signature(path) -> (size, change markers...), open(path) -> binary reader.
     An unknown/unreadable path must raise OSError, not simulate a zero-byte file.
@@ -76,7 +76,11 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                 warn(path, "unreadable_file")
                 continue
             sizes[sig[0]].append((path, sig))
-            entries.append((display_path(path), sig[0]))
+            shown = display_path(path)
+            entries.append((shown, sig[0]))
+            if review_paths is not None and review_paths.setdefault(shown, path) != path:
+                # Distinct I/O paths can redact to the same result label. Never guess.
+                review_paths[shown] = None
 
         candidates = sum(len(b) for b in sizes.values() if len(b) > 1)
         for size, bucket in sorted(sizes.items()):

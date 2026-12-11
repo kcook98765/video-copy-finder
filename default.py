@@ -12,11 +12,12 @@ from folder_picker import pick_folder
 from full_scan import scan_files
 from kodi_io import KodiIO
 from matcher import classify
-from paths import display_path
+from paths import display_path, plain
 from quick_scan import read_movies
 from report_export import (make_private_report, make_report, save_private_report,
                            save_report, source_type)
 from results_ui import LIST, PAGE_SIZE, select as select_results
+from review_ui import ReadOnlyReview, shown
 
 ADDON = xbmcaddon.Addon()
 D = xbmcgui.Dialog()
@@ -26,18 +27,36 @@ def tr(n):
     return ADDON.getLocalizedString(n)
 
 
-def plain(value):
-    return " ".join(str(value).split()).translate(str.maketrans({"[": "［", "]": "］"}))
-
-
 def rpc(method, params):
-    if method != "VideoLibrary.GetMovies":
+    if method not in ("VideoLibrary.GetMovies", "Files.GetSources", "Settings.GetSettingValue"):
         raise RuntimeError("unsupported operation")
     r = json.loads(xbmc.executeJSONRPC(json.dumps(
         {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})))
     if "error" in r or not isinstance(r.get("result"), dict):
         raise RuntimeError("library query failed")
     return r["result"]
+
+
+def video_sources():
+    try:
+        result = rpc("Files.GetSources", {"media": "video", "limits": {"start": 0, "end": 256}})
+        limits = result.get("limits")
+        sources = result.get("sources")
+        if isinstance(limits, dict) and limits == {"start": 0, "end": 0, "total": 0} and not sources:
+            return ()
+        if isinstance(limits, dict) and isinstance(sources, list):
+            roots = tuple(source.get("file") if isinstance(source, dict) else None for source in sources[:256])
+            return roots if limits == {"start": 0, "end": len(roots), "total": len(roots)} else (*roots, None)
+    except (RuntimeError, ValueError, TypeError):
+        pass
+    return (None,)  # An unverified source list must not be treated as empty.
+
+
+def shows_hidden_files():
+    try:
+        return rpc("Settings.GetSettingValue", {"setting": "filelists.showhidden"}).get("value") is True
+    except (RuntimeError, ValueError, TypeError):
+        return False
 
 
 def video_stream(movie):
@@ -207,7 +226,7 @@ def show_match(title, details):
     D.textviewer(title, details, usemono=False)
 
 
-def browse_review(title, hint, entries, shortlist, *, comparison=None, simulation=False):
+def browse_review(title, hint, entries, shortlist, *, comparison=None, inspect=None, shortlist_checks=None):
     """In-memory review, never a queue for writes. None is not an actionable ID."""
     reviewing = entries is None
     page = row = 0
@@ -229,12 +248,12 @@ def browse_review(title, hint, entries, shortlist, *, comparison=None, simulatio
         summary = tr(hint).format(len(shortlist))
         if last:
             summary += " · " + tr(32063).format(page+1, last+1)
-        if simulation:
-            actions = ((tr(32103), "details"), (tr(32104), None), (tr(32059), "back"))
-        elif reviewing:
+        if reviewing:
             actions = ((tr(32120), "preview" if shortlist else None), (tr(32103), "details" if shortlist else None), (tr(32059), "back"))
         else:
             actions = ((tr(32098), "review"), (tr(32105), "details"), (tr(32059), "back"))
+            if inspect:
+                actions += ((tr(32120), "preview"),)
         answer = select_results(ADDON.getAddonInfo("path"), title, summary,
                                 [(label, detail) for _,label,detail in rows],
                                 actions, selected=row, focus=focus)
@@ -250,36 +269,43 @@ def browse_review(title, hint, entries, shortlist, *, comparison=None, simulatio
             elif isinstance(key, tuple):
                 show_match(title, shortlist[key][2])
         elif action == "review":
-            browse_review(tr(32098), 32107, None, shortlist)
-        elif action == "preview" and reviewing and not simulation:
-            if not shortlist:
-                D.ok(title, tr(32102))
-                continue
-            options = (tr(32121), tr(32122))
-            choice = D.select(tr(32120), list(options))
-            if choice in (0, 1):
-                # Pass only a snapshot of display records. There is no destination,
-                # filesystem command, executable payload or confirm handler.
-                browse_review(options[choice], 32123, None, dict(shortlist), simulation=True)
+            browse_review(tr(32098), 32107, None, shortlist, shortlist_checks=shortlist_checks)
+        elif action == "preview":
+            callback = (shortlist_checks or {}).get(key) if reviewing else inspect
+            if isinstance(key, tuple) and callback:
+                callback(key)
         elif action == "row":
             if key == "next":
                 page, row = page+1, 1
             elif key == "previous":
                 page, row = page-1, PAGE_SIZE-1+int(page-1>0)
             elif isinstance(key, tuple):
-                if simulation:
-                    show_match(title, shortlist[key][2])
-                elif key in shortlist:
+                if key in shortlist:
                     del shortlist[key]
+                    if shortlist_checks is not None:
+                        shortlist_checks.pop(key, None)
                 elif not reviewing:
                     shortlist[key] = current[start+row-int(page>0)]
+                    if shortlist_checks is not None:
+                        shortlist_checks[key] = inspect
 
 
-def quick():
+def inspect_group(review, keys, locate, evidence, *, shared=(), roots=()):
+    """Keep the marked entry's group as context even from the shortlist."""
+    def inspect(key):
+        row = keys.index(key)
+        raw, label = locate(row)
+        review.cleanup(raw, label, evidence, len(keys) - 1,
+                       lambda i: locate(i + (i >= row)), shared=key in shared, media_roots=roots)
+    return inspect
+
+
+def quick(review):
     progress = xbmcgui.DialogProgress()
     progress.create(tr(32001), tr(32005))
+    raw_paths = {}
     try:
-        movies = read_movies(rpc, cancelled=progress.iscanceled)
+        movies = read_movies(rpc, cancelled=progress.iscanceled, review_paths=raw_paths)
         report = classify(movies)
     except InterruptedError:
         progress.close()
@@ -295,6 +321,8 @@ def quick():
         if progress is not None:
             progress.close()
     shortlist = {}
+    shortlist_checks = {}
+    shared = {("movie", j) for group in report["same_path"] for j in group}
     index = {m["id"]: m for m in movies}
     categories = [("same_path", 32009), ("same_title_id", 32010), ("title_year_hint", 32011)]
     sources = {m.get("source_type", "other") for m in movies}
@@ -319,15 +347,24 @@ def quick():
             return (tr(32091).format(plain(movie["title"]), movie.get("year") or tr(32008), len(ids)),
                     preview_paths(note, (index[j].get("display_path") for j in ids)))
         def group(i):
+            ids = groups[i]
             entries = []
-            for j in groups[i]:
+            for j in ids:
                 movie = index[j]
                 detail = movie_detail(movie) + "\n\n" + note
                 # Rows are library entries, including entries for the same path.
                 title = short_file(movie.get("display_path")) or plain(movie["title"]) or tr(32008)
                 entries.append((("movie", j), title, detail))
+            def locate(offset):
+                j = ids[offset]
+                label = shown(index[j].get("display_path")) or plain(index[j]["title"]) or tr(32008)
+                return raw_paths.get(j), tr(32191).format(j, label)
+
+            inspect = inspect_group(review, [e[0] for e in entries], locate,
+                                    {32009: 32156, 32010: 32188, 32011: 32189}[number], shared=shared)
             browse_review(tr(number), 32106, entries, shortlist,
-                          comparison=note + "\n\n" + "\n\n".join(e[2] for e in entries))
+                          comparison=note + "\n\n" + "\n\n".join(e[2] for e in entries),
+                          inspect=inspect, shortlist_checks=shortlist_checks)
         def searchable(i):
             return " ".join(f'{index[j]["title"]} {index[j].get("year") or ""}' for j in groups[i])
         def known(i):
@@ -342,7 +379,7 @@ def quick():
     browse_report(tr(32001), tr(32094).format(len(movies)), len(categories),
                   lambda i: (f"{tr(categories[i][1])} ({len(report[categories[i][0]])})",
                              tr(32078) + "\n\n" + tr(notes[categories[i][1]])), choose, redacted, private,
-                  review=lambda: browse_review(tr(32098), 32107, None, shortlist),
+                  review=lambda: browse_review(tr(32098), 32107, None, shortlist, shortlist_checks=shortlist_checks),
                   initial=next((i for i, (key, _) in enumerate(categories) if report[key]), 0))
 
 
@@ -373,7 +410,7 @@ def choose_roots():
             focus = min(selected, len(roots)+1) if roots else 0
 
 
-def full():
+def full(review):
     roots = choose_roots()
     if not roots:
         return
@@ -385,12 +422,14 @@ def full():
             progress.update(0, tr(32021).format(n))
         else:
             progress.update(min(99, int(100*n/max(total,1))), tr(32022).format(n,total))
+    raw_paths = {}
     try:
-        result = scan_files(roots, KodiIO(), progress.iscanceled, update)
+        result = scan_files(roots, KodiIO(), progress.iscanceled, update, review_paths=raw_paths)
     finally:
         progress.close()
     label = tr({"complete": 32023, "partial": 32024, "cancelled": 32025}[result["state"]])
     shortlist = {}
+    shortlist_checks = {}
     groups, possible = result["groups"], result["possible"]
     summary = tr(32026).format(label, result["found"], result["hashed"],
                               len(groups), result["warning_count"])
@@ -413,6 +452,12 @@ def full():
                 return tr(32095).format(size / scale, unit, size)
         return tr(32096).format(size)
 
+    def inspect_paths(entries, path_at, evidence):
+        def locate(i):
+            path = path_at(i)
+            return raw_paths.get(path), shown(path)
+        return inspect_group(review, [entry[0] for entry in entries], locate, evidence, roots=roots)
+
     def exact_list():
         def item(i):
             g = groups[i]
@@ -423,9 +468,11 @@ def full():
             size = readable_size(g["size"])
             entries = [(("exact", i, j), short_file(path), f"{plain(path)}\n{size}\n\n{tr(32067)}")
                        for j, path in enumerate(g["paths"])]
-            browse_review(tr(32003), 32106, entries, shortlist, comparison=
-                          tr(32097).format(size) + "\n\n" + "\n\n".join(
-                              plain(path) for path in g["paths"]) + f'\n\nSHA-256: {g["sha256"]}')
+            browse_review(tr(32003), 32106, entries, shortlist,
+                          comparison=tr(32097).format(size) + "\n\n" + "\n\n".join(
+                              plain(path) for path in g["paths"]) + f'\n\nSHA-256: {g["sha256"]}',
+                          inspect=inspect_paths(entries, g["paths"].__getitem__, 32187),
+                          shortlist_checks=shortlist_checks)
         browse_report(tr(32003), tr(32072).format(len(groups)), len(groups),
                       item, detail, redacted, private, search_label=32116,
                       search_text=lambda i: " ".join(groups[i]["paths"]),
@@ -441,8 +488,10 @@ def full():
             g = possible[i]
             entries = [(("possible", i, j), short_file(path), f"{plain(path)}\n{readable_size(size)}\n\n{tr(32042 if g['year'] else 32043)}")
                        for j, (path, size) in enumerate(g["files"])]
-            browse_review(tr(32040), 32106, entries, shortlist, comparison=
-                          tr(32042 if g["year"] else 32043) + "\n\n" + "\n\n".join(e[2] for e in entries))
+            browse_review(tr(32040), 32106, entries, shortlist,
+                          comparison=tr(32042 if g["year"] else 32043) + "\n\n" + "\n\n".join(e[2] for e in entries),
+                          inspect=inspect_paths(entries, lambda j: g["files"][j][0], 32190),
+                          shortlist_checks=shortlist_checks)
         browse_report(tr(32040), tr(32072).format(len(possible)), len(possible),
                       item, detail, redacted, private, search_label=32116,
                       search_text=lambda i: possible[i]["title"] + " " + " ".join(p for p, _ in possible[i]["files"]),
@@ -463,18 +512,23 @@ def full():
     )
     browse_report(tr(32002), summary, len(options), options.__getitem__,
                   lambda i: (exact_list, possible_list, warnings_list)[i](), redacted, private,
-                  review=lambda: browse_review(tr(32098), 32107, None, shortlist),
+                  review=lambda: browse_review(tr(32098), 32107, None, shortlist, shortlist_checks=shortlist_checks),
                   initial=0 if groups else 1 if possible else 2 if result["warning_count"] else 0)
 
 
 def main():
+    def select(title, summary, rows, actions, **kwargs):
+        return select_results(ADDON.getAddonInfo("path"), title, summary, rows, actions, **kwargs)
+    review = ReadOnlyReview(D, tr, select, xbmcgui.DialogProgress, KodiIO(shows_hidden_files), video_sources)
+    choices = [(32001, lambda: quick(review)), (32002, lambda: full(review)),
+               (32167, review.health), (32126, review.setup)]
     selected = 0
     while True:
-        i = D.select(tr(32000), [tr(32001), tr(32002)], preselect=selected)
+        i = D.select(tr(32000), [tr(label) for label, _ in choices], preselect=selected)
         if i < 0:
             return
         selected = i
-        [quick, full][i]()
+        choices[i][1]()
 
 
 if __name__ == "__main__":
