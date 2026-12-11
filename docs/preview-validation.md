@@ -61,3 +61,11 @@ Draft ZIP SHA-256 is `7eeac225e87b4a5958846ff8236473aea1005df9189e29eaed0980c658
 - The coordinator ran the exact 0.1.10 ZIP on disposable Windows Kodi 21.3 and Python 3.8.15. Full Win32 handle identity worked. Kodi listed the synthetic `Beacon.mp4` at zero bytes while the handle reported 34 bytes with matching modification time and attributes. A disposable-only probe that accepted this discrepancy passed inventory, Folder health rankings, the unmapped holding preview and the mapped conflict preview. The fixture digest stayed unchanged.
 - The 0.1.11 draft reopens the metadata handle when a regular file is listed at zero bytes, including a genuinely empty file. It uses the handle size only if both full metadata stamps match. A nonzero listing size must still agree with the handle size.
 - All 98 tests passed on Linux from the source and from the exact extracted draft, with both suites also run under `python -O`. Python 3.8 grammar, XML and reproducible ZIP validation passed. Exact 0.1.11 native Windows testing remains pending.
+
+## 0.1.12 simpler navigation draft
+
+Draft ZIP SHA-256 is `8b77eb49294e1e221ba476958647541858f2b28bb35c34f2327e2dbcf6b5137f`. The 0.1.11 ZIP, Windows metadata modules, scan and export backends are unchanged. The earlier exact 0.1.11 passed Windows filesystem and disposable Piers RC2 GUI checks.
+
+- All 103 tests passed from source and the exact extracted draft, both normally and under `python -O`. The two builds matched byte-for-byte. XML, localization, Python 3.8 grammar and archive checks passed.
+- From a highlighted file in a match, the shortest route to its review goes from four presses to one. Nearby files go from six presses to two. Both routes omit the formerly required reference picker. Marking a file uses an explicit secondary action.
+- The sandbox denied the isolated Xvfb display socket. Native GUI testing of the exact 0.1.12 ZIP is pending. The coordinator replay uses a fresh copy of the synthetic Piers fixture and the exact candidate ZIP.

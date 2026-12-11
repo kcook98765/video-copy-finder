@@ -245,24 +245,29 @@ class ReviewPrivacy(unittest.TestCase):
         self.assertEqual(movie_paths, {1: raw})
         self.assertNotIn("fixture-secret", json.dumps(movies))
 
-    def test_explicit_reference_selection_and_disabled_final_action(self):
+    def test_nearby_files_work_before_reference_and_reference_can_be_cleared(self):
         raw = "smb://fixture:secret@nas/Movie/Film.mkv"
         other = "nfs://nas/Archive/Copy.mkv"
         views, choosers, inspected = [], [], []
-        actions = iter([("inventory", 0, 200), (None, 0, 202), ("back", 0, 203)])
-        D = SimpleNamespace(select=lambda title, labels, preselect: choosers.append((labels, preselect)) or 1,
+        actions = iter([("row", 0, 100), ("reference", 0, 201), ("reference", 0, 201),
+                        ("reference", 0, 201), None])
+        choices = iter([1, -1, 0])
+        D = SimpleNamespace(select=lambda title, labels, preselect: choosers.append((labels, preselect)) or next(choices),
                             textviewer=lambda title, text, **kw: inspected.append(text))
         def show(title, summary, rows, buttons, **kwargs):
-            views.append((rows, buttons))
+            views.append((rows, buttons, kwargs["focus"]))
+            if len(views) <= 2:
+                self.assertFalse(choosers)
             return next(actions)
         progress = lambda: SimpleNamespace(create=lambda *_: None, iscanceled=lambda: False, close=lambda: None)
         vfs = VirtualVFS({"smb://fixture:secret@nas/Movie/": ([], ["Film.mkv", "Film.nfo"])})
         ui = ReadOnlyReview(D, lambda n: "{}", show, progress, adapter(vfs), lambda: ())
         ui.cleanup(raw, display_path(raw), 32187, 1, lambda _: (other, display_path(other)))
-        self.assertEqual(choosers, [(["{}", other], 0)])
+        self.assertEqual(choosers, [(["{}", other], 0), (["{}", other], 1), (["{}", other], 1)])
         self.assertEqual(len(views[0][0]), 1)
-        self.assertIn(other, views[0][0][0][1])
-        self.assertIsNone(views[0][1][2][1])
+        self.assertEqual([other in view[0][0][1] for view in views], [False, False, True, True, False])
+        self.assertEqual([action for _, action in views[0][1]], ["inventory", "reference", "holding"])
+        self.assertEqual([view[2] for view in views], [100, 100, 201, 201, 201])
         self.assertEqual(len(inspected), 1)
         self.assertEqual(len(vfs.requests), 2)
         self.assertNotIn("secret", repr((views, choosers, inspected)))
@@ -284,4 +289,25 @@ class ReviewPrivacy(unittest.TestCase):
         ui = ReadOnlyReview(D, str, lambda *a, **kw: next(actions), progress, adapter(vfs), read_sources)
         ui.mappings.append((folder_path(base), folder_path(target)))
         ui.cleanup(raw, raw, 32187, 0, lambda _: None)
-        self.assertEqual(inspected, ["nfs://nas/Holding/Film.mkv\n\n32162\n\n32163"])
+        self.assertEqual(inspected, ["32162\n\nnfs://nas/Holding/Film.mkv\n\n32163"])
+
+    def test_holding_offers_setup_only_for_an_unmapped_move_and_rechecks(self):
+        base, target = "nfs://nas/Movies/", "nfs://nas/Holding/"
+        raw = base + "Film.mkv"
+        vfs = VirtualVFS({base: ([], ["Film.mkv"]), target: ([], ["Film.mkv"])})
+        actions = iter([("holding", 0, 201), ("holding", 0, 201), None])
+        prompts, results = [], []
+        D = SimpleNamespace(yesno=lambda title, text: prompts.append((title, text)) or True,
+                            textviewer=lambda title, text, **kw: results.append(text))
+        progress = lambda: SimpleNamespace(create=lambda *_: None, iscanceled=lambda: False, close=lambda: None)
+        ui = ReadOnlyReview(D, str, lambda *a, **kw: next(actions), progress, adapter(vfs), lambda: ())
+
+        def add_mapping():
+            ui.mappings.append((folder_path(base), folder_path(target)))
+            return True
+
+        with patch.object(ui, "_add_mapping", side_effect=add_mapping) as configure:
+            ui.cleanup(raw, raw, 32187, 0, lambda _: None)
+        self.assertEqual(prompts, [("32125", "32161")])
+        configure.assert_called_once()
+        self.assertEqual(results, ["32160\n\nnfs://nas/Holding/Film.mkv\n\n32163"] * 2)

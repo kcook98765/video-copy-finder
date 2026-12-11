@@ -56,7 +56,7 @@
       <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
       <onleft>100</onleft><onright>203</onright><onup>202</onup><ondown>200</ondown>
     </control>
-    <control type="textbox">
+    <control type="textbox" id="12">
       <left>1216</left><top>585</top><width>600</width><height>366</height>
       <font>font25</font><textcolor>FFF0F4FA</textcolor>
       <label>$INFO[Container(100).ListItem.Property(Detail)]</label>
