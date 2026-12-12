@@ -56,11 +56,18 @@ def translate(number):
 class SettingsTests(unittest.TestCase):
     def test_settings_have_only_the_dry_run_choice(self):
         xml = ET.parse(Path(__file__).resolve().parents[1] / "resources/settings.xml")
-        settings = xml.findall(".//setting")
+        settings = xml.findall(".//category[@id='file_actions']//setting")
         self.assertEqual({item.get("id") for item in settings}, {"delete_mode", "move_mode"})
         for setting in settings:
             self.assertEqual(setting.findtext("default"), DRY_RUN)
             self.assertEqual([item.text for item in setting.findall("./constraints/options/option")], [DRY_RUN])
+
+    def test_extras_filter_defaults_off(self):
+        xml = ET.parse(Path(__file__).resolve().parents[1] / "resources/settings.xml")
+        setting = xml.find(".//category[@id='scan_options']//setting[@id='skip_extras']")
+        self.assertIsNotNone(setting)
+        self.assertEqual(setting.get("type"), "boolean")
+        self.assertEqual(setting.findtext("default"), "false")
 
     def test_missing_and_corrupt_setting_cannot_change_the_mode(self):
         for operation in OPERATIONS:

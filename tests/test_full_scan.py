@@ -7,7 +7,7 @@ from unittest.mock import patch
 import importlib
 import unittest
 
-from full_scan import scan_files
+from full_scan import _extras_folder, scan_files
 from paths import display_path
 
 
@@ -137,3 +137,41 @@ class FullScan(unittest.TestCase):
                 self.assertEqual(set(r["groups"][0]["paths"]),
                                  {str(a/"Unsorted title.avi"),str(b/"Better title.mkv")})
             sys.modules.pop("kodi_io",None)
+
+    def test_skips_only_named_extras_subfolders_and_allows_explicit_source(self):
+        for root, extra in (("/media", "EXTRAS"), ("smb://nas/share", "%45xtras"),
+                            ("nfs://nas/export", "extras")):
+            with self.subTest(root=root):
+                a, b, e, other = (root + "/" + name for name in
+                                   ("Classics", "Drama", extra, "Extras Collection"))
+                files = {a + "/Movie.mkv": b"same", b + "/Copy.mkv": b"same",
+                         e + "/Deleted scene.mkv": b"same", other + "/Feature.mkv": b"keep"}
+                io = VirtualIO(files)
+                visited = []
+                def listdir(path):
+                    visited.append(path)
+                    if path == root:
+                        return [a, b, e, other], []
+                    return [], [f for f in files if f.rsplit("/", 1)[0] == path]
+                io.listdir = listdir
+                default = scan_files([root], io)
+                self.assertEqual(default["extras_skipped"], 0)
+                self.assertEqual(len(default["groups"][0]["paths"]), 3)
+                visited.clear()
+                restricted = scan_files([root], io, skip_extras=True)
+                self.assertEqual((restricted["state"], restricted["extras_skipped"],
+                                  restricted["found"]), ("complete", 1, 3))
+                self.assertNotIn(e, visited)
+                self.assertIn(other, visited)
+                self.assertEqual(set(restricted["groups"][0]["paths"]),
+                                 {a + "/Movie.mkv", b + "/Copy.mkv"})
+                chosen = scan_files([root, e], io, skip_extras=True)
+                self.assertEqual(chosen["extras_skipped"], 0)
+                self.assertEqual(len(chosen["groups"][0]["paths"]), 3)
+
+    def test_extras_name_interprets_separators_by_source_type(self):
+        self.assertTrue(_extras_folder(r"C:\Movies\Extras"))
+        self.assertTrue(_extras_folder(r"\\nas\share\Extras"))
+        self.assertTrue(_extras_folder("smb://nas/share/%45xtras/"))
+        self.assertFalse(_extras_folder(r"/movies/feature\extras"))
+        self.assertFalse(_extras_folder("nfs://nas/export/feature%2Fextras"))

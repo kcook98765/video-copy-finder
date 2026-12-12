@@ -75,12 +75,19 @@ def resolution(movie):
     return None
 
 
+def watched_status(movie):
+    count = movie.get("playcount")
+    if type(count) is not int or count < 0:
+        return tr(32008)
+    return tr(32028 if count else 32029)
+
+
 def movie_detail(m, *, include_path=True):
     v = video_stream(m)
     pixels = f'{v.get("width")} × {v.get("height")}' if v.get("width") and v.get("height") else tr(32008)
     mins = str(m.get("runtime") // 60) if isinstance(m.get("runtime"), int) and m["runtime"] else tr(32008)
     codec = plain(v.get("codec") or tr(32008))
-    state = (tr(32028) if m.get("playcount") else tr(32029)) if isinstance(m.get("playcount"), int) else tr(32008)
+    state = watched_status(m)
     info = tr(32016).format(plain(m.get("title") or tr(32008)),
                            plain(m.get("year") or tr(32008)), pixels, codec, mins, state)
     path = shown(m.get("display_path", m.get("path")))
@@ -95,7 +102,8 @@ def movie_file(movie, raw):
     fields = ((32218, unknown),
               (32219, "{} × {}".format(*dimensions) if dimensions else unknown),
               (32220, shorten(plain(codec), 28) if isinstance(codec, str) and codec.strip() else unknown),
-              (32221, tr(32222).format(*divmod(seconds, 60)) if type(seconds) is int and seconds > 0 else unknown))
+              (32221, tr(32222).format(*divmod(seconds, 60)) if type(seconds) is int and seconds > 0 else unknown),
+              (32275, watched_status(movie)))
     return make_file_view(movie.get("display_path"), raw, movie.get("title", ""), fields, unknown)
 
 
@@ -474,6 +482,13 @@ def choose_roots():
     return []
 
 
+def skip_extras_setting():
+    try:
+        return ADDON.getSettings().getBool("skip_extras") is True
+    except (AttributeError, RuntimeError, TypeError):
+        return False
+
+
 def full(review):
     roots = choose_roots()
     if not roots:
@@ -489,7 +504,8 @@ def full(review):
     raw_paths, signatures = {}, {}
     try:
         result = scan_files(roots, KodiIO(), progress.iscanceled, update,
-                            review_paths=raw_paths, review_signatures=signatures)
+                            review_paths=raw_paths, review_signatures=signatures,
+                            skip_extras=skip_extras_setting())
     finally:
         progress.close()
     label = tr({"complete": 32023, "partial": 32024, "cancelled": 32025}[result["state"]])
@@ -498,6 +514,8 @@ def full(review):
     groups, possible = result["groups"], result["possible"]
     summary = tr(32026).format(label, result["found"], result["hashed"],
                               len(groups), result["warning_count"])
+    if result["extras_skipped"]:
+        summary += " · " + tr(32274).format(result["extras_skipped"])
     reasons = {"entry_limit":32032,"depth_limit":32033,"unavailable_folder":32034,
                "unreadable_file":32035,"changed_file":32036,"changed_or_incomplete":32037,"read_failed":32038}
     sources = {source_type(root) for root in roots}

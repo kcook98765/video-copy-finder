@@ -1,5 +1,6 @@
 """Redact display paths without changing the URI used for an authorized read."""
 import re
+from ntpath import splitdrive
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 _URI = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
@@ -35,3 +36,30 @@ def report_path(value):
 
 def display_path(value):
     return "".join(c for c in (report_path(value) or "") if c.isprintable())
+
+
+def _path_components(path):
+    if "://" in path:
+        # Split before decoding so an escaped slash is never a separator.
+        _, _, tail = path.split("://", 1)[1].partition("/")
+        return tuple(unquote(part) for part in tail.rstrip("/").split("/"))
+    if splitdrive(path)[0]:
+        path = path.rstrip("/\\").replace("\\", "/")
+        if path.startswith("//"):
+            # The UNC server is not a folder; the share and descendants are.
+            return path[2:].partition("/")[2].split("/")
+    return path.rstrip("/").split("/")
+
+
+def _is_extras_name(name):
+    return name.casefold() == "extras"
+
+
+def is_extras_folder(path):
+    """Recognize the exact Extras folder name using the path's separator rules."""
+    return _is_extras_name(_path_components(path)[-1])
+
+
+def is_in_extras(path):
+    """Whether a file path has an ancestor folder called Extras."""
+    return any(_is_extras_name(part) for part in _path_components(path)[:-1])

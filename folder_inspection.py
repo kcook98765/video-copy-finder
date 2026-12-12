@@ -1,4 +1,5 @@
 """Bounded metadata-only inspections for cleanup, health and holding previews."""
+from bisect import bisect_right
 from dataclasses import dataclass, field
 import ntpath
 import os
@@ -12,6 +13,7 @@ PREVIEW_LIMIT = 256
 HEALTH_LIMIT = 4096
 HEALTH_DEPTH = 16
 TOP = 20
+BYTES_PER_MB = 1_000_000
 ART = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif"})
 SUB = frozenset({".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".smi", ".sup"})
 ART_NAMES = frozenset({"art", "poster", "fanart", "thumb", "landscape", "banner", "clearart",
@@ -330,6 +332,8 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
             folders[parent][1] += art
     ranked = [(size, art, label) for size, art, label, _ in folders]
     return {"state": state, "art": sorted(artwork, reverse=True)[:TOP],
+            "art_sizes": tuple(sorted(size for size, _ in artwork)),
+            "root_art_size": folders[0][1] if folders else None,
             "folders": sorted(ranked, reverse=True)[:TOP],
             "art_folders": sorted(ranked, key=lambda row: (row[1], row[0], row[2]), reverse=True)[:TOP],
             "counts": (len(artwork), len(folders)),
@@ -337,6 +341,15 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
                          for kind, items in sidecars.items()},
             "sidecar_counts": {kind: len(items) if state == "complete" else 0 for kind, items in sidecars.items()},
             "warnings": warnings[:TOP], "warning_count": len(warnings)}
+
+
+def artwork_over(result, minimum_mb):
+    """Count every observed match and return only the bounded largest examples."""
+    threshold = minimum_mb * BYTES_PER_MB
+    sizes = result["art_sizes"]
+    count = len(sizes) - bisect_right(sizes, threshold)
+    rows = [(size, path) for size, path in result["art"] if size > threshold]
+    return count, rows
 
 
 def overlap(a, b):

@@ -59,11 +59,11 @@ The main ZIP installs the current development branch, not a subscription to upda
 2. Open a match with **OK** to see its files. Highlight a file and press **OK** to review it. Press **OK** again to see nearby subtitles, artwork, other videos and subfolders.
 3. Use **Right** for options. **Mark / unmark** adds or removes the highlighted file from the **Shortlist**. **Choose a copy to keep** records a reference for this review. It makes no change to either file. **Back** returns to the previous list and selection.
 
-The right pane follows the highlighted file and shows its folder, scan size and any video details Kodi supplied. **Compare** shows two entries side by side. In larger groups you choose the second entry. **Full path** opens the complete displayed path when a long folder name is shortened in the pane.
+The right pane follows the highlighted file and shows its folder, scan size and any video details Kodi supplied. **Compare** shows two entries side by side. **In Extras** marks a file under a folder named Extras; it is context, not a recommendation to remove it. For Kodi library matches, each entry shows its watched status when Kodi supplies it; folder-only scans do not infer it. In larger groups you choose the second entry. **Full path** opens the complete displayed path when a long folder name is shortened in the pane.
 
 **Filter** narrows the displayed results without rescanning. Open **Reports** for a shareable summary with paths removed, or a private JSON report with filenames and paths. Keep the private report for your own use.
 
-Use **Tools → Folder Health** to rank artwork and folders by size. Optional filename hints flag unmatched or uncertain sidecars for review.
+Use **Tools → Folder Health** to rank artwork and folders by size. **Filter artwork by size…** applies a preset or custom threshold to the completed scan without reading the folders again. Folder totals include artwork in checked subfolders, so do not add overlapping rows. The report is read-only. Optional filename hints flag unmatched or uncertain sidecars for review.
 
 From a file review, open **File actions · Dry Run** and choose **Delete (Dry Run)** or **Move (Dry Run)**. Review the selected file, checks and any reasons the plan is blocked. **Confirm Dry Run** closes the review with **No files changed**. Add-on Settings offers **Dry Run** as the only choice for each mode.
 
@@ -95,6 +95,7 @@ These historical screenshots use fictional data in Kodi 21.3 Omega. Labels and s
 
 ## Preview limits
 
+- To leave bonus clips out of a folder scan, turn on **Settings → Scan options → Skip Extras subfolders**. It skips subfolders named `extras` (case-insensitive) and reports how many it skipped. It is off by default, and you can still scan an Extras folder by selecting it directly. This does not change Kodi library scans or any files.
 - Scan Kodi library uses rows returned by Kodi for indexed movies. It is not a complete inventory of hidden alternate editions or extras. Scan selected folders reads only selected folders and recognizes common video file extensions and whole `.iso` disc-image files. It can verify two identical ISO images, but it does not mount them, index their contents, or compare an embedded title to a standalone video.
 - Scan selected folders reports complete, partial, or cancelled results. Open **Scan details and warnings** to see which folder was skipped. An empty network directory may be reported as unavailable because the filesystem API cannot always distinguish the two. Local symbolic links are skipped. The scan is bounded to 100,000 queued entries and 40 levels of subfolders.
 - Hashes establish the bytes read, not storage consumption, file ownership, or whether titles are safe to remove. No automatic scanning or background service is installed. Report export is optional and only writes a new local report after you approve it.

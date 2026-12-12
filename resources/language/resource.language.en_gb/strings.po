@@ -1015,3 +1015,75 @@ msgstr ""
 msgctxt "#32270"
 msgid "Review a simulated move to a holding folder."
 msgstr ""
+
+msgctxt "#32271"
+msgid "Scan options"
+msgstr ""
+
+msgctxt "#32272"
+msgid "Skip Extras subfolders"
+msgstr ""
+
+msgctxt "#32273"
+msgid "Applies to Scan Selected Folders only. Skip subfolders named Extras, except a folder selected directly. This does not change any files or library entries."
+msgstr ""
+
+msgctxt "#32274"
+msgid "Extras subfolders skipped: {}"
+msgstr ""
+
+msgctxt "#32275"
+msgid "Watched status"
+msgstr ""
+
+msgctxt "#32276"
+msgid "In Extras"
+msgstr ""
+
+msgctxt "#32280"
+msgid "View folder report"
+msgstr ""
+
+msgctxt "#32281"
+msgid "Filter artwork by size…"
+msgstr ""
+
+msgctxt "#32282"
+msgid "Over {:,} MB"
+msgstr ""
+
+msgctxt "#32283"
+msgid "Enter a different size…"
+msgstr ""
+
+msgctxt "#32284"
+msgid "Artwork larger than this many MB"
+msgstr ""
+
+msgctxt "#32285"
+msgid "Showing {} of {} matching artwork files observed, largest first."
+msgstr ""
+
+msgctxt "#32286"
+msgid "No artwork over this size was observed."
+msgstr ""
+
+msgctxt "#32287"
+msgid "Artwork in the selected folder and checked subfolders: {:,.2f} MB ({:,} bytes)"
+msgstr ""
+
+msgctxt "#32288"
+msgid "{:,} bytes · {}"
+msgstr ""
+
+msgctxt "#32289"
+msgid "1 MB = 1,000,000 bytes. Folder totals include checked subfolders; do not add overlapping totals."
+msgstr ""
+
+msgctxt "#32290"
+msgid "{:,.2f} MB artwork ({:,} bytes) · {:,} bytes for all files · {}"
+msgstr ""
+
+msgctxt "#32291"
+msgid "Enter a whole number from 1 to 1,000,000 MB."
+msgstr ""
