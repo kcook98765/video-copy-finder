@@ -66,6 +66,17 @@ class Navigation(unittest.TestCase):
         self.assertEqual(hits, ["redacted"])
 
 class Feedback(unittest.TestCase):
+    def test_movie_comparison_carries_watched_status_and_source_without_inferring_unknowns(self):
+        app = load_app()
+        for value, want in ((0, "32029"), (2, "32028"), (None, "32008"),
+                            (-1, "32008"), (True, "32008"), ("1", "32008")):
+            path = "/source/Movies/Film.mkv"
+            view = app.movie_file({"title": "Film", "playcount": value, "display_path": path}, path)
+            self.assertEqual(view.fields[-1], (32275, want))
+            self.assertEqual(len(view.column("First", app.tr)), 8)
+            self.assertIn("/source/Movies", view.column("First", app.tr)[2])
+            self.assertIn(want, view.column("First", app.tr)[-1])
+
     def test_home_keeps_scan_choices_direct_and_tools_keeps_its_home_focus(self):
         app = load_app()
         answers = iter([("row", 1, 100), ("row", 2, 100), None])
@@ -256,7 +267,7 @@ class Compare(unittest.TestCase):
                  "streamdetails": {"video": [{"width": "1920", "height": 1080}]}}
         view = app.movie_file(movie, path)
         self.assertTrue(view.comparable)
-        self.assertEqual([value for _, value in view.fields], ["32008"] * 4)
+        self.assertEqual([value for _, value in view.fields], ["32008"] * 5)
         self.assertIn("…", view.pane(app.tr))
         self.assertIn("Near", view.pane(app.tr))
         self.assertIn("Long  film.mkv", view.full(app.tr))

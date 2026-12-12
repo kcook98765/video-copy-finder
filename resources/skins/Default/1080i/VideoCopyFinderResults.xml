@@ -88,19 +88,23 @@
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="label" id="313">
-        <left>106</left><top>501</top><width>800</width><height>56</height>
+        <left>106</left><top>489</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="label" id="314">
-        <left>106</left><top>577</top><width>800</width><height>56</height>
+        <left>106</left><top>553</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="label" id="315">
-        <left>106</left><top>653</top><width>800</width><height>56</height>
+        <left>106</left><top>617</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="label" id="316">
-        <left>106</left><top>729</top><width>800</width><height>56</height>
+        <left>106</left><top>681</top><width>800</width><height>56</height>
+        <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
+      </control>
+      <control type="label" id="317">
+        <left>106</left><top>745</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="image">
@@ -120,19 +124,23 @@
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="label" id="323">
-        <left>1006</left><top>501</top><width>800</width><height>56</height>
+        <left>1006</left><top>489</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="label" id="324">
-        <left>1006</left><top>577</top><width>800</width><height>56</height>
+        <left>1006</left><top>553</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="label" id="325">
-        <left>1006</left><top>653</top><width>800</width><height>56</height>
+        <left>1006</left><top>617</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
       <control type="label" id="326">
-        <left>1006</left><top>729</top><width>800</width><height>56</height>
+        <left>1006</left><top>681</top><width>800</width><height>56</height>
+        <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
+      </control>
+      <control type="label" id="327">
+        <left>1006</left><top>745</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
     </control>

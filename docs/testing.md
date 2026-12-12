@@ -49,3 +49,11 @@ After scanning, open **Reports** and choose **Shareable report (no paths)**. The
 ## Optional private report with paths
 
 In **Reports**, choose **Private report (includes paths)** to save the match list as a new local JSON file. It includes actual filenames and paths, so keep it private. Use the redacted export for anything you post or attach. If the scan is marked Partial, open **Scan details and warnings** before treating the results as complete.
+
+### Extras and two selected folders
+
+1. In a fresh test profile, prepare two synthetic roots named Classics and Drama. Place an exact byte-for-byte video copy across the two roots, an unrelated same-size video, and two different encodings with the same title and year in their filenames.
+2. Under Classics, place an `Extras` folder with a byte-for-byte copy of the first video. Put a different video in a folder named `Extras Collection`.
+3. Run **Scan Selected Folders** with both sources. By default, the verified group has three files, and the different encodings are possible matches only.
+4. Enable **Settings → Scan options → Skip Extras subfolders** and repeat. The verified group has two files, the summary reports one skipped subfolder, and Extras Collection remains in scope. Select Extras itself as an additional root once to verify that an explicit selection overrides the filter.
+5. Repeat on authorized disposable SMB and NFS shares using only test data. Compare source names, sizes, modification times and file hashes before and after. Check an unavailable source separately; the result should be partial, not success with zero matches. Do not use a household media share for this test.

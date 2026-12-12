@@ -1,6 +1,7 @@
 """The manual read-only tools. Keep raw paths out of dialog labels and reports."""
 from dry_run import OPERATIONS, ignored_setting, plan_dry_run, render_developer, render_summary
-from folder_inspection import (HEALTH_LIMIT, PREVIEW_LIMIT, TOP, InspectionError, candidate_folder,
+from folder_inspection import (BYTES_PER_MB, HEALTH_LIMIT, PREVIEW_LIMIT, TOP,
+                               InspectionError, artwork_over, candidate_folder,
                                entry_category, folder_health, folder_path, overlap)
 from paths import display_path, plain
 
@@ -237,6 +238,38 @@ class ReadOnlyReview:
             lines.append(tr(32199))
         return "\n".join(lines)
 
+    def _art_filters(self, title, body, result):
+        tr = self.tr
+        presets = (1, 2, 5, 10, 25, 50)
+        options = [tr(32282).format(mb) for mb in presets] + [tr(32283)]
+        focus = 0
+        while True:
+            choice = self.dialog.select(tr(32281), options, preselect=focus)
+            if not 0 <= choice < len(options):
+                return
+            focus = choice
+            if choice < len(presets):
+                mb = presets[choice]
+            else:
+                value = self.dialog.numeric(0, tr(32284))
+                if not value:
+                    continue
+                try:
+                    mb = int(value)
+                except ValueError:
+                    mb = 0
+                if not 1 <= mb <= 1000000:
+                    self.dialog.ok(title, tr(32291))
+                    continue
+            count, rows = artwork_over(result, mb)
+            report = [*body, "", tr(32282).format(mb),
+                      tr(32285).format(len(rows), count)]
+            if rows:
+                report += [tr(32288).format(size, plain(path)) for size, path in rows]
+            else:
+                report.append(tr(32286))
+            self.dialog.textviewer(title, "\n".join(report), usemono=False)
+
     def health(self):
         tr, title = self.tr, self.tr(32167)
         root = self._choose_folder(title)
@@ -255,10 +288,15 @@ class ReadOnlyReview:
         body = [shown(root.path), tr(STATES[result["state"]]), tr(32170).format(*result["counts"])]
         if result["state"] != "complete":
             body.append(tr(32171))
+        if result["root_art_size"] is not None:
+            size = result["root_art_size"]
+            body.append(tr(32287).format(size / BYTES_PER_MB, size))
+        body.append(tr(32289))
+        header = body[:]
         if result["art"]:
             body += ["", tr(32173).format(TOP), *[f"{size:,} B · {plain(path)}" for size, path in result["art"]]]
         for key, label in (("art_folders", 32174), ("folders", 32175)):
-            ranked = [tr(32176).format(size, art, plain(path)) for size, art, path in result[key]
+            ranked = [tr(32290).format(art / BYTES_PER_MB, art, size, plain(path)) for size, art, path in result[key]
                       if key == "folders" or art]
             if ranked:
                 body += ["", tr(label).format(TOP), *ranked]
@@ -275,4 +313,13 @@ class ReadOnlyReview:
                 body += [f"{size:,} B · {plain(path)}" for size, path in result["sidecars"][kind]]
             body.append(tr(32179))
         body.append(tr(32180).format(HEALTH_LIMIT))
-        self.dialog.textviewer(title, "\n".join(body), usemono=False)
+        focus = 0
+        while True:
+            choice = self.dialog.select(title, [tr(32280), tr(32281)], preselect=focus)
+            if choice == 0:
+                self.dialog.textviewer(title, "\n".join(body), usemono=False)
+            elif choice == 1:
+                self._art_filters(title, header, result)
+            else:
+                return
+            focus = choice

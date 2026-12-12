@@ -4,7 +4,7 @@ import ntpath
 from urllib.parse import unquote
 
 from folder_inspection import InspectionError, folder_path
-from paths import display_path, plain
+from paths import display_path, is_in_extras, plain
 
 
 def shorten(text, limit):
@@ -21,6 +21,7 @@ class FileView:
     parent: str
     fields: tuple
     comparable: bool
+    in_extras: bool = False
 
     def pane(self, tr):
         fields = [(32217, shorten(self.parent, 94)), *self.fields]
@@ -28,10 +29,14 @@ class FileView:
 
     def column(self, side, tr):
         fields = [(32217, shorten(self.parent, 48)), *self.fields]
-        return [side, shorten(self.name, 44), *(f"{tr(label)}  ·  {value}" for label, value in fields)]
+        heading = f"{side}  ·  {tr(32276)}" if self.in_extras else side
+        return [heading, shorten(self.name, 44), *(f"{tr(label)}  ·  {value}" for label, value in fields)]
 
     def full(self, tr):
-        lines = [self.name, self.path or tr(32008)]
+        lines = [self.name]
+        if self.in_extras:
+            lines.append(tr(32276))
+        lines.append(self.path or tr(32008))
         lines.extend(f"{tr(label)}  ·  {value}" for label, value in self.fields)
         return "\n".join(lines)
 
@@ -50,4 +55,5 @@ def make_file_view(path, raw, fallback, fields, unknown):
         comparable = False
     # Keep repeated spaces in the full path while preventing Kodi markup injection.
     full = safe.replace("[", "［").replace("]", "］")
-    return FileView(plain(name or fallback) or unknown, full, plain(parent) or unknown, fields, comparable)
+    return FileView(plain(name or fallback) or unknown, full, plain(parent) or unknown, fields,
+                    comparable, comparable and is_in_extras(raw))

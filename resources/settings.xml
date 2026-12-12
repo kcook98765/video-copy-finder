@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <settings version="1">
   <section id="script.videocopyfinder">
+    <category id="scan_options" label="32271" help="">
+      <group id="1">
+        <setting id="skip_extras" type="boolean" label="32272" help="32273">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
     <category id="file_actions" label="32234" help="">
       <group id="1">
         <setting id="delete_mode" type="string" label="32231" help="32235">
