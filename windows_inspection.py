@@ -151,3 +151,24 @@ def inspect(path, limit, check, expected=None):
     except OSError:
         reason = "unavailable"
     return before, tuple(sorted(entries, key=lambda entry: entry.name)), reason
+
+
+def selected_file_status(path):
+    """Read one selected item's mode only after confirming its local ancestry."""
+    try:
+        from ctypes import windll
+    except ImportError:
+        raise InspectionError("windows_handle") from None
+    if windll.kernel32.GetDriveTypeW(path.base) != 3:  # DRIVE_FIXED
+        raise InspectionError("windows_unsafe")
+    parent = path.parent()
+    before = ancestry(parent, lambda: None)
+    try:
+        listed = os.lstat(path.path)
+    except FileNotFoundError:
+        mode = None
+    else:
+        mode = _stamp(path, listed)[3]
+    if ancestry(parent, lambda: None) != before:
+        raise InspectionError("changed")
+    return mode

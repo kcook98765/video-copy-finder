@@ -465,11 +465,11 @@ msgid "Preview a move (no files moved)"
 msgstr ""
 
 msgctxt "#32126"
-msgid "Holding folders"
+msgid "Holding folders for Move (Dry Run)"
 msgstr ""
 
 msgctxt "#32127"
-msgid "Pair a source with a holding folder"
+msgid "Set a preview destination for a source"
 msgstr ""
 
 msgctxt "#32128"
@@ -797,7 +797,7 @@ msgid "Compare files only in folders you choose and their subfolders."
 msgstr ""
 
 msgctxt "#32211"
-msgid "Open Folder Health, manage holding folders, or get help."
+msgid "Check artwork and folder sizes, or get help."
 msgstr ""
 
 msgctxt "#32212"
@@ -853,7 +853,7 @@ msgid "Compared entry"
 msgstr ""
 
 msgctxt "#32225"
-msgid "Choose an entry with a recorded file path to compare."
+msgid "No other entry to compare."
 msgstr ""
 
 msgctxt "#32227"
@@ -965,7 +965,7 @@ msgid "Could not match the current file identity and metadata to the scan with t
 msgstr ""
 
 msgctxt "#32258"
-msgid "No holding folder is set for this source. Choose Holding folders to set one up."
+msgid "No preview destination is set for this source. Use Holding folders to choose an existing folder. Nothing is moved."
 msgstr ""
 
 msgctxt "#32259"
@@ -1086,4 +1086,68 @@ msgstr ""
 
 msgctxt "#32291"
 msgid "Enter a whole number from 1 to 1,000,000 MB."
+msgstr ""
+
+msgctxt "#32300"
+msgid "Kodi has no path for this entry."
+msgstr ""
+
+msgctxt "#32301"
+msgid "Not a usable video file path."
+msgstr ""
+
+msgctxt "#32302"
+msgid "File not verified."
+msgstr ""
+
+msgctxt "#32303"
+msgid "File not found in its accessible folder."
+msgstr ""
+
+msgctxt "#32304"
+msgid "File present when checked."
+msgstr ""
+
+msgctxt "#32305"
+msgid "File status"
+msgstr ""
+
+msgctxt "#32340"
+msgid "Size filter…"
+msgstr ""
+
+msgctxt "#32341"
+msgid "Show all sizes"
+msgstr ""
+
+msgctxt "#32342"
+msgid "Previous page"
+msgstr ""
+
+msgctxt "#32343"
+msgid "Next page"
+msgstr ""
+
+msgctxt "#32344"
+msgid "{0} · Folders checked: {1:,} ({2:,} complete) · Artwork found: {3:,}"
+msgstr ""
+
+msgctxt "#32345"
+msgid "{0} · On this page: {1:,} of {2:,} matches · Page {3:,}/{4:,}"
+msgstr ""
+
+msgctxt "#32346"
+msgid "Preview unavailable. File details are still shown."
+msgstr ""
+
+msgctxt "#32347"
+msgid "Scan budget used: {0:,}/{1:,} (entries and folder checks) · Maximum depth below selected folder: {2:,}"
+msgstr ""
+
+msgctxt "#32348"
+msgid "The size filter applies to this report only. Show all sizes clears it; closing Folder Health discards it."
+msgstr ""
+
+msgctxt "#32349"
+msgid "Artwork preview not available for this source. File details are still shown."
 msgstr ""

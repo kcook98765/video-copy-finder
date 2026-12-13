@@ -109,7 +109,7 @@ def classify(movies):
             if tmdb:
                 distinct_tmdb.add(tmdb)
 
-        if len(distinct_paths) < 2:
+        if len(distinct_paths) == 1 and all(movie_to_meta[mid]["path"] for mid in id_set):
             continue
 
         if len(distinct_imdb) > 1 or len(distinct_tmdb) > 1:
@@ -144,7 +144,7 @@ def classify(movies):
             if tmdb:
                 distinct_tmdb.add(tmdb)
 
-        if len(distinct_paths) < 2:
+        if len(distinct_paths) == 1 and all(movie_to_meta[mid]["path"] for mid in id_set):
             continue
 
         if len(distinct_imdb) > 1 or len(distinct_tmdb) > 1:

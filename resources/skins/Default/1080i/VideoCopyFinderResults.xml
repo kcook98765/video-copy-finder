@@ -72,7 +72,7 @@
     </control>
     <control type="group" id="300">
       <control type="image">
-        <left>80</left><top>258</top><width>854</width><height>570</height>
+        <left>80</left><top>258</top><width>854</width><height>610</height>
         <texture>vcf-solid.png</texture><colordiffuse>FF17293B</colordiffuse>
       </control>
       <control type="label" id="310">
@@ -107,8 +107,16 @@
         <left>106</left><top>745</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
       </control>
+      <control type="label" id="318">
+        <left>106</left><top>805</top><width>800</width><height>49</height>
+        <font>font13</font><textcolor>FFBAD5EA</textcolor><scroll>false</scroll><aligny>center</aligny>
+      </control>
+      <control type="image" id="319">
+        <left>680</left><top>350</top><width>212</width><height>430</height>
+        <aspectratio aligny="top">keep</aspectratio>
+      </control>
       <control type="image">
-        <left>980</left><top>258</top><width>854</width><height>570</height>
+        <left>980</left><top>258</top><width>854</width><height>610</height>
         <texture>vcf-solid.png</texture><colordiffuse>FF17293B</colordiffuse>
       </control>
       <control type="label" id="320">
@@ -142,6 +150,14 @@
       <control type="label" id="327">
         <left>1006</left><top>745</top><width>800</width><height>56</height>
         <font>font13</font><textcolor>FFF0F4FA</textcolor><scroll>false</scroll><aligny>center</aligny>
+      </control>
+      <control type="label" id="328">
+        <left>1006</left><top>805</top><width>800</width><height>49</height>
+        <font>font13</font><textcolor>FFBAD5EA</textcolor><scroll>false</scroll><aligny>center</aligny>
+      </control>
+      <control type="image" id="329">
+        <left>1580</left><top>350</top><width>212</width><height>430</height>
+        <aspectratio aligny="top">keep</aspectratio>
       </control>
     </control>
   </controls>

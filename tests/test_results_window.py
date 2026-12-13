@@ -19,6 +19,9 @@ class Control:
 
     setText = setLabel
 
+    def setImage(self, image, *, useCache):
+        self.image, self.useCache = image, useCache
+
     def setVisible(self, visible):
         self.visible = visible
 
@@ -50,7 +53,7 @@ class Control:
         self.width = width
 
 
-def window(actions, focus=100, *, file_pane=False, evidence="", columns=()):
+def window(actions, focus=100, *, file_pane=False, evidence="", columns=(), artwork=(), statuses=()):
     class Window:
         def getControl(self, control_id):
             return self.controls[control_id]
@@ -76,8 +79,9 @@ def window(actions, focus=100, *, file_pane=False, evidence="", columns=()):
     view.rows, view.actions = [("First", "Folder A", "First"), ("Second", "Folder B", "Second")], actions
     view.selected, view.focus, view.closed = 1, focus, False
     view.file_pane, view.evidence, view.columns = file_pane, evidence, columns
+    view.artwork, view.statuses = artwork, statuses
     view.controls = {i: Control(i) for i in (10, 11, 12, 13, 14, 100, 200, 201, 202, 203, 300,
-                                             *range(310, 317), *range(320, 327))}
+                                             *range(310, 330))}
     view.onInit()
     return view
 
@@ -129,11 +133,18 @@ class ResultsWindowNavigation(unittest.TestCase):
 
     def test_compare_view_has_two_columns_and_back_exits(self):
         view = window([("Full paths", "paths"), ("Back", "back")], focus=200,
-                      columns=(["Highlighted", "Name A", "80 B"], ["Compared", "Name B", "90 B"]))
+                      columns=(["Highlighted", "Name A", "80 B"], ["Compared", "Name B", "90 B"]),
+                      artwork=("/fixture/cover.jpg", ""), statuses=("Present", "Unverified"))
         self.assertFalse(view.getControl(100).visible)
         self.assertTrue(view.getControl(300).visible)
         self.assertEqual(view.getControl(311).label, "Name A")
         self.assertEqual(view.getControl(321).label, "Name B")
+        self.assertEqual(view.getControl(318).label, "Present")
+        self.assertEqual(view.getControl(328).label, "Unverified")
+        self.assertTrue(view.getControl(319).visible)
+        self.assertTrue(view.getControl(319).useCache)
+        self.assertEqual(view.getControl(319).image, "/fixture/cover.jpg")
+        self.assertFalse(view.getControl(329).visible)
         press(view, "Back")
         self.assertTrue(view.closed)
         self.assertIsNone(view.answer)
