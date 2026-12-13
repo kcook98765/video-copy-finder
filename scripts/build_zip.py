@@ -10,6 +10,7 @@ FILES = ("LICENSE.txt", "COPYRIGHT.txt", "addon.xml", "default.py", "matcher.py"
          "folder_picker.py", "folder_inspection.py", "windows_inspection.py", "windows_metadata.py",
          "review_ui.py", "results_ui.py", "file_views.py", "dry_run.py", "resources/settings.xml",
          "resources/skins/Default/1080i/VideoCopyFinderResults.xml",
+         "health_artwork.py", "health_window.py", "resources/skins/Default/1080i/VideoCopyFinderHealth.xml",
          "resources/skins/Default/media/vcf-solid.png", "resources/language/resource.language.en_gb/strings.po")
 
 

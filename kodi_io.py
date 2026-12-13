@@ -171,6 +171,25 @@ class KodiIO:
         """Positive single-item evidence on deliberate request; an error is not absence."""
         return _network_stamp(path.path, "file") if path.remote else ()
 
+    def read_health_artwork(self, row, byte_limit):
+        """Read only the same regular file observed in a stable POSIX scan."""
+        path = row.path
+        if (path.remote or path.windows or not row.ancestry or not path.parts
+                or not 0 < row.size <= byte_limit or not hasattr(os, "O_NONBLOCK")):
+            raise InspectionError("unsupported")
+        with _local_directory(path.parent()) as (parent, ancestry):
+            if ancestry != row.ancestry:
+                raise InspectionError("changed")
+            fd = os.open(path.raw_parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+            with os.fdopen(fd, "rb") as handle:
+                before = os.fstat(handle.fileno())
+                if not stat.S_ISREG(before.st_mode) or _stamp(before) != row.signature:
+                    raise InspectionError("changed")
+                data = handle.read(byte_limit + 1)
+                if len(data) != row.size or _stamp(os.fstat(handle.fileno())) != row.signature:
+                    raise InspectionError("changed")
+                return data
+
     def listdir(self, path):
         if not _check(path):
             directories, files = [], []

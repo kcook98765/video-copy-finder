@@ -269,6 +269,16 @@ def _sidecars(entries, path):
         yield bucket, (entry.size, display_path(path.child(entry.name, entry.raw).path))
 
 
+@dataclass(frozen=True)
+class HealthArtwork:
+    size: int
+    label: str
+    name: str
+    path: FolderPath = field(repr=False)
+    signature: tuple = field(repr=False)
+    ancestry: tuple = field(repr=False)
+
+
 def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
                   max_entries=HEALTH_LIMIT, max_depth=HEALTH_DEPTH, hints=False):
     """Stack and report memory grow only with the accepted entry budget."""
@@ -279,6 +289,8 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
     warnings = []
     sidecars = {"likely": [], "uncertain": []}
     state = "complete"
+    visited = 0
+    complete = 0
 
     def check():
         if cancelled():
@@ -297,12 +309,16 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
             if depth > max_depth:
                 warnings.append((label, "depth"))
                 continue
+            visited += 1
             snapshot = stable_folder(path, io, remaining, check, expected=expected)
             remaining -= len(snapshot.entries)
             if snapshot.state != "complete":
                 warnings.append((label, snapshot.reason))
-                if snapshot.reason != "visibility":
+                if not snapshot.entries and snapshot.reason != "visibility":
                     continue
+            else:
+                complete += 1
+            ancestry = snapshot.stamp[0] if snapshot.stamp and not (path.remote or path.windows) else ()
             index = len(folders)
             # Subtotals roll up in reverse visit order after all reads.
             totals = [0, 0, label, parent]
@@ -310,13 +326,16 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
             for entry in snapshot.entries:
                 child = path.child(entry.name, entry.raw)
                 if entry.kind == "directory":
+                    if snapshot.state != "complete" and snapshot.reason != "visibility":
+                        continue  # Retain direct observations; do not descend into an unverified listing.
                     guard = (*snapshot.stamp, entry.signature) if path.windows else None
                     todo.append((child, depth + 1, index, guard))
                 else:
                     totals[0] += entry.size
                     if entry_category(entry) == "art":
                         totals[1] += entry.size
-                        artwork.append((entry.size, display_path(child.path)))
+                        artwork.append(HealthArtwork(entry.size, display_path(child.path), entry.name,
+                                                      child, entry.signature, ancestry))
             if hints and not (path.remote or path.windows):
                 for kind, finding in _sidecars(snapshot.entries, path):
                     sidecars[kind].append(finding)
@@ -331,8 +350,10 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
             folders[parent][0] += size
             folders[parent][1] += art
     ranked = [(size, art, label) for size, art, label, _ in folders]
-    return {"state": state, "art": sorted(artwork, reverse=True)[:TOP],
-            "art_sizes": tuple(sorted(size for size, _ in artwork)),
+    art_rows = tuple(sorted(artwork, key=lambda row: (-row.size, row.label)))
+    return {"state": state, "art": [(row.size, row.label) for row in art_rows[:TOP]],
+            "art_rows": art_rows, "art_sizes": tuple(row.size for row in reversed(art_rows)),
+            "scan_counts": (visited, complete, max_entries - remaining, max_entries, max_depth),
             "root_art_size": folders[0][1] if folders else None,
             "folders": sorted(ranked, reverse=True)[:TOP],
             "art_folders": sorted(ranked, key=lambda row: (row[1], row[0], row[2]), reverse=True)[:TOP],
