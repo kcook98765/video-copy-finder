@@ -67,7 +67,7 @@ Use **Tools → Folder Health** to rank artwork and folders by size. **Filter ar
 
 From a file review, open **File actions · Dry Run** and choose **Delete (Dry Run)** or **Move (Dry Run)**. Review the selected file, checks and any reasons the plan is blocked. **Confirm Dry Run** closes the review with **No files changed**. Add-on Settings offers **Dry Run** as the only choice for each mode.
 
-Move shows a proposed holding destination and conflicts where they can be checked. Set up an existing holding folder when prompted or through **Tools → Holding folders**. Mappings last for the current session. A name missing from a listing does not establish that a destination is safe. Optional **Developer details** shows inert proposed Kodi Python for verified local POSIX cases. The example stays on screen and is excluded from both reports.
+Move shows a proposed holding destination and conflicts where they can be checked. Choose **Holding folders for Move (Dry Run)** inside the move preview to pair a media source with an existing preview destination or forget a pairing. Mappings last for the current session only. **Folder Health** is separate: it reports artwork and folder sizes, not move destinations. A name missing from a listing does not establish that a destination is safe. Optional **Developer details** shows inert proposed Kodi Python for verified local POSIX cases. The example stays on screen and is excluded from both reports.
 
 ## What the scans look like
 

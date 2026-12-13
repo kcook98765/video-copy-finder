@@ -465,11 +465,11 @@ msgid "Preview a move (no files moved)"
 msgstr ""
 
 msgctxt "#32126"
-msgid "Holding folders"
+msgid "Holding folders for Move (Dry Run)"
 msgstr ""
 
 msgctxt "#32127"
-msgid "Pair a source with a holding folder"
+msgid "Set a preview destination for a source"
 msgstr ""
 
 msgctxt "#32128"
@@ -797,7 +797,7 @@ msgid "Compare files only in folders you choose and their subfolders."
 msgstr ""
 
 msgctxt "#32211"
-msgid "Open Folder Health, manage holding folders, or get help."
+msgid "Check artwork and folder sizes, or get help."
 msgstr ""
 
 msgctxt "#32212"
@@ -965,7 +965,7 @@ msgid "Could not match the current file identity and metadata to the scan with t
 msgstr ""
 
 msgctxt "#32258"
-msgid "No holding folder is set for this source. Choose Holding folders to set one up."
+msgid "No preview destination is set for this source. Use Holding folders to choose an existing folder. Nothing is moved."
 msgstr ""
 
 msgctxt "#32259"

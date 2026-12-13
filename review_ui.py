@@ -45,11 +45,14 @@ class ReadOnlyReview:
 
     def setup(self):
         tr, title = self.tr, self.tr(32126)
+        before = tuple(self.mappings)
+        focus = 0
         while True:
             options = [tr(32127)] + [tr(32128).format(shown(s.path), shown(t.path)) for s, t in self.mappings]
-            choice = self.dialog.select(title, options, preselect=0)
+            choice = self.dialog.select(title, options, preselect=min(focus, len(options) - 1))
             if not 0 <= choice < len(options):
-                return
+                return tuple(self.mappings) != before
+            focus = choice
             if choice:
                 if self.dialog.yesno(title, tr(32129).format(options[choice])):
                     del self.mappings[choice - 1]
@@ -181,7 +184,7 @@ class ReadOnlyReview:
             finally:
                 progress.close()
             actions = [(tr(32240), "confirm"), (tr(32246), "developer")]
-            if 32258 in plan.blockers and 32255 not in plan.blockers and 32261 not in plan.blockers:
+            if operation == "move" and not {32252, 32255, 32261}.intersection(plan.blockers):
                 actions.append((tr(32126), "setup"))
             actions.append((tr(32059), "back"))
             focus = 200
@@ -195,7 +198,7 @@ class ReadOnlyReview:
                     return
                 if action == "developer":
                     self.dialog.textviewer(tr(32246), render_developer(plan, tr), usemono=True)
-                elif action == "setup" and self._add_mapping():
+                elif action == "setup" and self.setup():
                     break
 
     def _check_folder(self, path):

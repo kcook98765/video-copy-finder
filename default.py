@@ -616,7 +616,7 @@ def main():
                             lambda key: ADDON.getSettings().getString(key))
 
     def tools_menu():
-        tools = [(32167, review.health), (32126, review.setup),
+        tools = [(32167, review.health),
                  (32208, lambda: D.textviewer(tr(32208), tr(32209), usemono=False))]
         choice = 0
         while True:
