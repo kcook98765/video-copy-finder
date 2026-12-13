@@ -853,7 +853,7 @@ msgid "Compared entry"
 msgstr ""
 
 msgctxt "#32225"
-msgid "Choose an entry with a recorded file path to compare."
+msgid "No other entry to compare."
 msgstr ""
 
 msgctxt "#32227"
@@ -1086,4 +1086,28 @@ msgstr ""
 
 msgctxt "#32291"
 msgid "Enter a whole number from 1 to 1,000,000 MB."
+msgstr ""
+
+msgctxt "#32300"
+msgid "Kodi has no path for this entry."
+msgstr ""
+
+msgctxt "#32301"
+msgid "Not a usable video file path."
+msgstr ""
+
+msgctxt "#32302"
+msgid "File not verified."
+msgstr ""
+
+msgctxt "#32303"
+msgid "File not found in its accessible folder."
+msgstr ""
+
+msgctxt "#32304"
+msgid "File present when checked."
+msgstr ""
+
+msgctxt "#32305"
+msgid "File status"
 msgstr ""

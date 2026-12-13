@@ -21,9 +21,19 @@ class ResultsWindow(xbmcgui.WindowXMLDialog):
         control.setVisible(not comparing)
         self.getControl(300).setVisible(comparing)
         self.getControl(14).setVisible(self.file_pane and not comparing)
-        for start, column in zip((310, 320), self.columns):
+        for side, (start, column) in enumerate(zip((310, 320), self.columns)):
+            art = self.artwork[side] if self.artwork else ""
+            status = self.statuses[side] if self.statuses else ""
             for offset, text in enumerate(column):
-                self.getControl(start + offset).setLabel(text)
+                label = self.getControl(start + offset)
+                label.setLabel(text)
+                if art and offset:
+                    label.setWidth(560)
+            poster = self.getControl(start + 9)
+            poster.setVisible(bool(art))
+            if art:
+                poster.setImage(art, useCache=True)
+            self.getControl(start + 8).setLabel(status)
         control.reset()
         for label, detail, *name in self.rows:
             item = xbmcgui.ListItem(label=label)
@@ -74,11 +84,12 @@ class ResultsWindow(xbmcgui.WindowXMLDialog):
 
 
 def select(addon_path, heading, subtitle, rows, actions, selected=0, focus=LIST, *,
-           file_pane=False, evidence="", columns=()):
+           file_pane=False, evidence="", columns=(), artwork=(), statuses=()):
     w = ResultsWindow("VideoCopyFinderResults.xml", addon_path, "Default", "1080i")
     w.heading, w.subtitle, w.rows, w.actions = heading, subtitle, rows, actions
     w.selected, w.focus = selected, focus
     w.file_pane, w.evidence, w.columns = file_pane, evidence, columns
+    w.artwork, w.statuses = artwork, statuses
     w.doModal()
     answer = w.answer
     del w

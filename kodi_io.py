@@ -167,6 +167,10 @@ class KodiIO:
             reason = error.args[0] if isinstance(error, InspectionError) else "unavailable"
         return before, tuple(sorted(entries, key=lambda e: e.name)), reason
 
+    def verify_remote_file(self, path):
+        """Positive single-item evidence on deliberate request; an error is not absence."""
+        return _network_stamp(path.path, "file") if path.remote else ()
+
     def listdir(self, path):
         if not _check(path):
             directories, files = [], []
