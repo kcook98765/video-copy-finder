@@ -1,9 +1,11 @@
 """Bounded Folder Health filtering and local-only artwork preview staging."""
+import ntpath
 import os
 import tempfile
 import zlib
 
 from folder_inspection import BYTES_PER_MB
+from paths import plain
 
 PAGE = 60
 IMAGE_BYTES = 12 * 1024 * 1024
@@ -108,3 +110,10 @@ def matching(rows, minimum_mb):
         return rows
     threshold = minimum_mb * BYTES_PER_MB
     return tuple(row for row in rows if row.size > threshold)
+
+
+def artwork_label(row):
+    """Disambiguate generic poster names using the already-redacted display path."""
+    folder = plain(ntpath.basename(ntpath.dirname(row.label)))
+    name = plain(row.name)
+    return f"{name} · {folder}" if folder else name

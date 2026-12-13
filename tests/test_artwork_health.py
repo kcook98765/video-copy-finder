@@ -129,3 +129,17 @@ class ArtworkHealthTest(unittest.TestCase):
             finally:
                 preview.close()
             self.assertFalse(cached.parent.exists())
+
+
+class ArtworkBrowserLabels(unittest.TestCase):
+    def test_generic_names_include_parent_without_using_the_raw_path(self):
+        from types import SimpleNamespace
+        from health_artwork import artwork_label
+        for shown, expected in [
+            ("/library/Film One/poster.png", "poster.png · Film One"),
+            (r"C:\Movies\Film Two\poster.png", "poster.png · Film Two"),
+            ("smb://nas/library/Film Three/poster.png", "poster.png · Film Three"),
+        ]:
+            with self.subTest(shown=shown):
+                row = SimpleNamespace(name="poster.png", label=shown, path="smb://name:secret@nas/")
+                self.assertEqual(artwork_label(row), expected)

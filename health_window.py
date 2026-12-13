@@ -4,7 +4,7 @@ import os
 import xbmcgui
 
 from folder_inspection import BYTES_PER_MB
-from health_artwork import PAGE, Preview, matching
+from health_artwork import PAGE, Preview, artwork_label, matching
 from paths import plain
 
 LIST, CHANGE, RESET, PREVIOUS, NEXT, SUMMARY = 100, 200, 201, 202, 203, 204
@@ -36,7 +36,7 @@ class HealthWindow(xbmcgui.WindowXMLDialog):
         listing = self.getControl(LIST)
         listing.reset()
         for row in self.page_rows:
-            item = xbmcgui.ListItem(label=plain(row.name), label2=f"{row.size / BYTES_PER_MB:,.2f} MB")
+            item = xbmcgui.ListItem(label=artwork_label(row), label2=f"{row.size / BYTES_PER_MB:,.2f} MB")
             listing.addItem(item)
         if self.page_rows:
             listing.selectItem(0)
