@@ -1,10 +1,10 @@
 # Test Video Copy Finder
 
-Use a disposable Kodi profile and synthetic fixtures for the 0.1.14 draft. Video Copy Finder only reviews files and library entries. It has no background service.
+Use a disposable Kodi profile and synthetic fixtures for the 0.1.16 release. Video Copy Finder only reviews files and library entries. It has no background service.
 
 [Watch the captioned Kodi 21.3 walkthrough](https://youtu.be/MZbU5WX9avg). The video shows 0.1.7. To follow it exactly, use the 0.1.7 test ZIP; older builds may have different scan names and shortcuts.
 
-1. Use the versioned test ZIP if one was provided, or [download the main ZIP](https://github.com/kcook98765/video-copy-finder/archive/refs/heads/main.zip), or use **Code → Download ZIP** on the GitHub repository. Install the ZIP through **Install from zip file** without extracting it. Open **Program add-ons → Video Copy Finder**. This is a manual preview install, not an update feed.
+1. Use the [versioned 0.1.16 install ZIP](https://github.com/kcook98765/video-copy-finder/releases/download/v0.1.16/script.videocopyfinder-0.1.16.zip), or follow the [repository installation steps](../README.md#install-video-copy-finder-0116). Install the ZIP through **Install from zip file** without extracting it. Open **Program add-ons → Video Copy Finder**. This is a manual preview install, not an update feed.
 2. Start with a small local folder or a disposable share. Try **Scan Kodi library** for indexed movies. **Scan selected folders** opens the folder chooser directly. Choose a subfolder, select **Use this folder**, and verify the setup shows the selected subfolder. Add a second folder or start the scan. Test Back from the chooser and confirm the scan has not started.
 3. Use a byte-for-byte copy and a pair with similar names and differing contents. Compare **Identical files** with **Possible matches**. Press **OK** on a match to show its files, then **OK** on a file to review it. Press **OK** again for nearby files and use **Back** to return to the same file.
 4. Use **Right** to find **Choose a copy to keep**. Choose another copy, cancel a subsequent choice, then clear it with **None selected**. Check the reference appears only after selection and that Back from its picker preserves it. In the file list, choose **Mark / unmark** on two entries and open **Shortlist** to review the second. Back should preserve the highlighted file and the marks.
@@ -25,7 +25,7 @@ The preview compares no frames or playback quality. ISO files are compared as wh
 3. Scan and open **Move (Dry Run)** for a synthetic file. From that preview, open **Holding folders for Move (Dry Run)**. Pair an existing holding folder with the media root and then add a more specific mapping for a nested source. Preview one file from the nested source. Verify the destination preserves the path relative to the nested root. Repeat with a sibling root with a similar prefix, an existing target file, a directory in the target file’s place, overlapping roots and a vanished target. An existing target or overlap should stop the preview. An unavailable or ambiguous check should be unverified. Verify the holding tree stays unchanged. Back out of the mapping screen without editing; the preview should stay open without repeating its checks. Confirm that Delete and Tools do not expose destination setup.
 4. Exercise both scan exports. Check that the private JSON includes expected duplicate-scan paths with URL credentials and options stripped. The redacted report should exclude names and paths entirely. Both exports should omit the shortlist, inventory and holding settings.
 
-For native qualification, repeat with isolated Omega and Piers profiles using the exact draft ZIP. Use a fresh synthetic library and holding tree for each. Record the Kodi version, installation method, visible status and before/after fixture hashes. Test live SMB/NFS only against a disposable share. Label mocked VFS results separately.
+For native qualification, repeat with isolated Matrix, Nexus, Omega and Piers profiles using the exact release ZIP. Use a fresh synthetic library and holding tree for each. Record the Kodi version, installation method, visible status and before/after fixture hashes. Test live SMB/NFS only against a disposable share. Label mocked VFS results separately.
 
 ## Delete and Move Dry Run
 
