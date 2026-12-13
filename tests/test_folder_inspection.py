@@ -299,14 +299,15 @@ class ReviewPrivacy(unittest.TestCase):
         self.assertIn("32162", inspected[0])
         self.assertIn("nfs://nas/Holding/Film.mkv", inspected[0])
 
-    def test_holding_offers_setup_only_for_an_unmapped_move_and_rechecks(self):
+    def test_holding_surfaces_inside_move_and_rechecks_a_changed_mapping(self):
         base, target = "nfs://nas/Movies/", "nfs://nas/Holding/"
         raw = base + "Film.mkv"
         vfs = VirtualVFS({base: ([], ["Film.mkv"]), target: ([], ["Film.mkv"])})
         actions = iter([("actions", 0, 201), ("row", 1, 100), ("setup", 0, 202),
                         ("back", 0, 202), None, None])
         views = []
-        D = SimpleNamespace()
+        choices = iter([0, -1])
+        D = SimpleNamespace(select=lambda *args, **kwargs: next(choices))
         progress = lambda: SimpleNamespace(create=lambda *_: None, iscanceled=lambda: False, close=lambda: None)
 
         def select(title, subtitle, rows, buttons, **kwargs):
@@ -326,6 +327,6 @@ class ReviewPrivacy(unittest.TestCase):
         configure.assert_called_once()
         self.assertEqual(len(views), 2)
         self.assertIn("setup", views[0][1])
-        self.assertNotIn("setup", views[1][1])
+        self.assertIn("setup", views[1][1])
         self.assertIn("32160", views[1][0])
         self.assertIn("nfs://nas/Holding/Film.mkv", views[1][0])
