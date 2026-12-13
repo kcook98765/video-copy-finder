@@ -87,7 +87,9 @@ class CompareEvidence(unittest.TestCase):
         self.assertEqual(posters, {17: cover_a, 27: cover_b})
         self.assertFalse(any("art" in row for row in movies))
         for candidate in ("plugin://danger/thing", "image://smb%3A%2F%2Fu%3Ap%40nas%2Fcover.jpg/",
-                          "https://img.test/cover.jpg?auth=private", "relative/poster.jpg",
+                          "https://img.test/cover.jpg?auth=private", "https://img.test/cover.jpg",
+                          "image://" + quote("http://img.test/cover.jpg", safe="") + "/",
+                          "smb://nas/media/poster.jpg", "nfs://nas/media/poster.jpg", "relative/poster.jpg",
                           "special://profile/%2e%2e/other.png", "file:///etc/passwd"):
             self.assertEqual(indexed_poster({"poster": candidate}), "")
 

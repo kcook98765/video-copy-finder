@@ -96,7 +96,7 @@ def sidecar_poster(raw):
 
 
 def indexed_poster(art):
-    """Use only the exact Kodi-assigned poster; do not search by title or derive a URL."""
+    """Use the exact local Kodi-assigned poster; do not trigger an uncached network fetch."""
     ref = art.get("poster") if isinstance(art, dict) else None
     if not isinstance(ref, str) or not ref or len(ref) > 8192 or not all(c.isprintable() for c in ref):
         return ""
@@ -110,10 +110,6 @@ def indexed_poster(art):
         uri = urlsplit(candidate)
         if uri.scheme == "special" and uri.netloc in ("profile", "masterprofile", "home", "thumbnails"):
             return ref if not (uri.query or uri.fragment or ".." in unquote(uri.path).split("/")) else ""
-        if (uri.scheme in ("smb", "nfs", "http", "https") and uri.hostname
-                and uri.username is None and uri.password is None and not uri.query and not uri.fragment
-                and "://" not in unquote(uri.path)):
-            return ref
     except ValueError:
         pass
     return ""
