@@ -11,15 +11,24 @@ VIDEO = frozenset({".mkv", ".mp4", ".m4v", ".avi", ".mov", ".ts", ".m2ts",
 BLOCK = 1024 * 1024
 
 
+class DirectoryLimit(OSError):
+    """The listing cannot fit within the scanner's remaining entry budget."""
+
+
+class UnverifiedDirectory(OSError):
+    """The provider could not distinguish an empty directory from a failed listing."""
+
+
 def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                max_entries=100_000, max_depth=40, *, review_paths=None, review_signatures=None,
                skip_extras=False):
-    """Adapter: listdir(path) -> (directories, files) of child paths,
+    """Adapter: listdir(path, limit=..., check=...) -> (directories, files) of child paths,
     signature(path) -> (size, change markers...), open(path) -> binary reader.
     An unknown/unreadable path must raise OSError, not simulate a zero-byte file.
     """
     sizes = defaultdict(list)
     groups = []
+    pending_groups = []
     entries = []
     warnings = []
     warning_count = 0
@@ -29,9 +38,9 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
     found = 0
     hashed = 0
     read_bytes = 0
-    roots = tuple(roots)
+    roots = tuple(dict.fromkeys(roots))
     selected_roots = set(roots)
-    todo = [(root, 0, True) for root in reversed(roots)]
+    todo = [(root, 0, True) for root in reversed(roots[:max_entries])]
 
     def warn(path, reason):
         nonlocal warning_count
@@ -44,7 +53,10 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
             raise InterruptedError
 
     outcome = "complete"
+    if len(roots) > max_entries:
+        warn(roots[max_entries], "entry_limit")
     try:
+        check()
         while todo:
             check()
             path, depth, directory = todo.pop()
@@ -52,9 +64,6 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                 continue
             seen.add(path)
             visited += 1
-            if visited > max_entries:
-                warn(path, "entry_limit")
-                break
             if visited == 1 or visited % 32 == 0:
                 update("inventory", visited, 0)
             if directory:
@@ -62,7 +71,19 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                     warn(path, "depth_limit")
                     continue
                 try:
-                    dirs, files = io.listdir(path)
+                    remaining = max_entries - visited - len(todo)
+                    dirs, files = io.listdir(path, limit=remaining, check=check)
+                    check()
+                    if len(dirs) + len(files) > remaining:
+                        raise DirectoryLimit
+                except InterruptedError:
+                    raise
+                except DirectoryLimit:
+                    warn(path, "entry_limit")
+                    break
+                except UnverifiedDirectory:
+                    warn(path, "unverified_folder")
+                    continue
                 except OSError:
                     warn(path, "unavailable_folder")
                     continue
@@ -107,6 +128,7 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                         while True:
                             check()
                             chunk = f.read(BLOCK)
+                            check()
                             if not chunk:
                                 break
                             if not isinstance(chunk, bytes):
@@ -116,8 +138,13 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                             digest.update(chunk)
                             if count > size:
                                 break
-                    if count != size or io.signature(path) != original:
-                        warn(path, "changed_or_incomplete")
+                    final = io.signature(path)
+                    check()
+                    if final != original:
+                        warn(path, "changed_file")
+                        continue
+                    if count != size:
+                        warn(path, "unverified_read")
                         continue
                 except InterruptedError:
                     raise
@@ -129,10 +156,32 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                 matches[digest.hexdigest()].append((path, original))
             for digest, verified in sorted(matches.items()):
                 if len(verified) > 1:
-                    paths = [display_path(path) for path, _ in verified]
-                    groups.append({"size": size, "sha256": digest, "paths": paths})
-                    if review_signatures is not None:
-                        review_signatures.update(verified)
+                    pending_groups.append((size, digest, verified))
+
+        # A file may change after its own hash check while another group is read.
+        # Recheck candidates before emitting them; this is not an atomic snapshot.
+        for size, digest, verified in pending_groups:
+            stable = []
+            for path, original in verified:
+                check()
+                try:
+                    current = io.signature(path)
+                except InterruptedError:
+                    raise
+                except OSError:
+                    warn(path, "read_failed")
+                    continue
+                check()
+                if current != original:
+                    warn(path, "changed_file")
+                    continue
+                stable.append((path, original))
+            if len(stable) >= 2:
+                groups.append({"size": size, "sha256": digest,
+                               "paths": [display_path(path) for path, _ in stable]})
+                if review_signatures is not None:
+                    review_signatures.update(stable)
+        check()
     except InterruptedError:
         outcome = "cancelled"
     if outcome == "complete" and warning_count:

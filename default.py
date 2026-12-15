@@ -546,7 +546,8 @@ def full(review):
     if result["extras_skipped"]:
         summary += " · " + tr(32274).format(result["extras_skipped"])
     reasons = {"entry_limit":32032,"depth_limit":32033,"unavailable_folder":32034,
-               "unreadable_file":32035,"changed_file":32036,"changed_or_incomplete":32037,"read_failed":32038}
+               "unreadable_file":32035,"changed_file":32036,"unverified_read":32037,
+               "read_failed":32038,"unverified_folder":32350}
     sources = {source_type(root) for root in roots}
     export_data = {k: result[k] for k in ("state", "found", "hashed", "warning_count")}
     export_data.update(exact=len(groups), possible=len(possible),

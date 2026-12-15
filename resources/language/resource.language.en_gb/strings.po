@@ -133,7 +133,7 @@ msgid "Reached the scan’s folder depth limit."
 msgstr ""
 
 msgctxt "#32034"
-msgid "Could not read or verify this folder."
+msgid "This folder is unavailable."
 msgstr ""
 
 msgctxt "#32035"
@@ -141,11 +141,11 @@ msgid "Could not read this file."
 msgstr ""
 
 msgctxt "#32036"
-msgid "The file changed before it could be compared."
+msgid "The file changed during the scan."
 msgstr ""
 
 msgctxt "#32037"
-msgid "The file changed or could not be read completely."
+msgid "The file is unverified because the read returned a different byte count."
 msgstr ""
 
 msgctxt "#32038"
@@ -1150,4 +1150,8 @@ msgstr ""
 
 msgctxt "#32349"
 msgid "Artwork preview not available for this source. File details are still shown."
+msgstr ""
+
+msgctxt "#32350"
+msgid "Folder listing unverified. Kodi returned an empty network listing."
 msgstr ""

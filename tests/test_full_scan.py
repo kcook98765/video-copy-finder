@@ -7,7 +7,7 @@ from unittest.mock import patch
 import importlib
 import unittest
 
-from full_scan import _extras_folder, scan_files
+from full_scan import BLOCK, _extras_folder, scan_files
 from paths import display_path
 
 
@@ -18,7 +18,7 @@ class VirtualIO:
         self.unavailable = set()
         self.changed = set()
 
-    def listdir(self, path):
+    def listdir(self, path, *, limit=None, check=lambda: None):
         if path in self.unavailable:
             raise OSError("unavailable")
         return [], list(self.files)
@@ -75,6 +75,44 @@ class FullScan(unittest.TestCase):
         r = scan_files(["root"],io)
         self.assertEqual(r["groups"],[])
         self.assertEqual(r["state"],"partial")
+        self.assertEqual(r["warnings"], [("a.mkv", "changed_file"), ("b.mkv", "changed_file")])
+
+    def test_candidate_changed_after_hash_does_not_appear_in_group(self):
+        io = VirtualIO({"a.mkv": b"abc", "b.mkv": b"abc", "c.mp4": b"abc",
+                        "d.mkv": b"four", "e.mkv": b"four"})
+        original_open = io.open
+
+        @contextmanager
+        def read(path):
+            if path == "e.mkv":
+                io.files["a.mkv"] = b"xyz"
+                io.changed.add("a.mkv")
+            with original_open(path) as reader:
+                yield reader
+
+        io.open = read
+        review = {}
+        result = scan_files(["root"], io, review_signatures=review)
+        self.assertEqual(result["state"], "partial")
+        self.assertEqual([g["paths"] for g in result["groups"]],
+                         [["d.mkv", "e.mkv"], ["b.mkv", "c.mp4"]])
+        self.assertEqual(result["warnings"], [("a.mkv", "changed_file")])
+        self.assertNotIn("a.mkv", review)
+
+    def test_read_failure_and_mismatched_byte_count_stay_distinct(self):
+        io = VirtualIO({"good.mkv": b"abc", "missing.mkv": b"abc", "short.mkv": b"abc"})
+
+        @contextmanager
+        def read(path):
+            if path == "missing.mkv":
+                raise OSError("cannot open candidate")
+            yield BytesIO(b"ab" if path == "short.mkv" else io.files[path])
+
+        io.open = read
+        r = scan_files(["root"], io)
+        self.assertEqual((r["state"], r["hashed"], r["groups"]), ("partial", 1, []))
+        self.assertEqual(r["warnings"], [("missing.mkv", "read_failed"),
+                                         ("short.mkv", "unverified_read")])
 
     def test_cancel_and_entry_limit(self):
         io = VirtualIO({"a.mkv":b"abc","b.mkv":b"abc"})
@@ -117,6 +155,51 @@ class FullScan(unittest.TestCase):
         self.assertEqual(r["warning_count"],0)
         self.assertEqual(r["groups"],[])
 
+    def test_cancel_at_end_of_last_candidate_read(self):
+        payload = b"x" * (BLOCK + 17)
+        io = VirtualIO({"a.mkv": payload, "b.mkv": payload})
+        stop = False
+        requests = []
+
+        @contextmanager
+        def read(path):
+            class Reader(BytesIO):
+                def read(self, count):
+                    nonlocal stop
+                    requests.append(count)
+                    data = super().read(count)
+                    if path == "b.mkv" and not data:
+                        stop = True
+                    return data
+
+            with Reader(payload) as f:
+                yield f
+
+        io.open = read
+        r = scan_files(["root"], io, cancelled=lambda: stop)
+        self.assertEqual((r["state"], r["hashed"], r["warnings"], r["groups"]),
+                         ("cancelled", 1, [], []))
+        self.assertEqual(requests, [BLOCK] * 6)
+
+    def test_oversized_listing_is_rejected_before_sorting_or_queueing(self):
+        io = VirtualIO({"a.mkv": b"abc", "b.mkv": b"abc"})
+        r = scan_files(["root"], io, max_entries=2)
+        self.assertEqual((r["state"], r["found"], r["warnings"]),
+                         ("partial", 0, [("root", "entry_limit")]))
+
+    def test_depth_limit_does_not_visit_deeper_directories(self):
+        io = VirtualIO({})
+        visited = []
+
+        def listdir(path, **kwargs):
+            visited.append(path)
+            return [path + "/child"], []
+
+        io.listdir = listdir
+        r = scan_files(["root"], io, max_depth=1)
+        self.assertEqual(visited, ["root", "root/child"])
+        self.assertEqual(r["warnings"], [("root/child/child", "depth_limit")])
+
     def test_copies_across_genres_ignore_artwork_and_renamed_extension(self):
         with patch.dict("sys.modules", {"xbmcvfs":SimpleNamespace()}):
             import sys
@@ -148,7 +231,7 @@ class FullScan(unittest.TestCase):
                          e + "/Deleted scene.mkv": b"same", other + "/Feature.mkv": b"keep"}
                 io = VirtualIO(files)
                 visited = []
-                def listdir(path):
+                def listdir(path, **kwargs):
                     visited.append(path)
                     if path == root:
                         return [a, b, e, other], []

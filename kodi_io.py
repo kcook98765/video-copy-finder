@@ -8,6 +8,7 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 import xbmcvfs
 
 from folder_inspection import Entry, InspectionError, network_name
+from full_scan import DirectoryLimit, UnverifiedDirectory
 import windows_inspection
 
 NETWORK = {"smb", "nfs"}
@@ -190,11 +191,14 @@ class KodiIO:
                     raise InspectionError("changed")
                 return data
 
-    def listdir(self, path):
+    def listdir(self, path, *, limit=None, check=lambda: None):
         if not _check(path):
             directories, files = [], []
             with os.scandir(path) as entries:
-                for entry in entries:
+                for index, entry in enumerate(entries):
+                    check()
+                    if limit is not None and index >= limit:
+                        raise DirectoryLimit
                     if entry.is_dir(follow_symlinks=False):
                         directories.append(entry.path)
                     elif entry.is_file(follow_symlinks=False):
@@ -208,10 +212,13 @@ class KodiIO:
             dirs, files = xbmcvfs.listdir(base)
         except RuntimeError:
             raise OSError("unavailable network folder") from None
+        check()
         if not (dirs or files):
             # Kodi VFS can return two empty lists on a failed share request.
             # Conservatively report this rather than asserting an empty scan.
-            raise OSError("empty or unavailable network folder")
+            raise UnverifiedDirectory
+        if limit is not None and len(dirs) + len(files) > limit:
+            raise DirectoryLimit
         parts = urlsplit(base)
         def children(names):
             result = []

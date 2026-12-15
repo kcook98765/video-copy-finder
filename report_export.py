@@ -18,10 +18,11 @@ MATCHES = {
 WARNINGS = {
     "entry_limit": "Entry limit reached",
     "depth_limit": "Folder depth limit reached",
-    "unavailable_folder": "Unavailable or unverified folder",
+    "unavailable_folder": "Folder unavailable",
+    "unverified_folder": "Folder listing unverified",
     "unreadable_file": "Could not inspect file",
-    "changed_file": "Changed before verification",
-    "changed_or_incomplete": "Changed or incomplete read",
+    "changed_file": "File changed during scan",
+    "unverified_read": "File byte count unverified",
     "read_failed": "Read failed",
 }
 VERSIONS = re.compile(r"^([0-9]{1,2}\.[0-9]{1,2}(?:\.[0-9]{1,3})?)(?=$|[ +\-])")
