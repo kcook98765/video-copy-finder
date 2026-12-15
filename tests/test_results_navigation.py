@@ -22,7 +22,7 @@ def load_app():
     with patch.dict("sys.modules", {
         "xbmc": SimpleNamespace(), "xbmcaddon": SimpleNamespace(Addon=lambda: addon),
         "xbmcgui": SimpleNamespace(Dialog=lambda: object()), "xbmcvfs": SimpleNamespace(),
-        "kodi_io": SimpleNamespace(KodiIO=lambda: object()),
+        "kodi_io": SimpleNamespace(KodiIO=lambda: object(), compare_file_size=lambda _: (32302, None, 32354, "")),
         "results_ui": SimpleNamespace(LIST=100, PAGE_SIZE=2, select=lambda *_: None),
     }):
         spec.loader.exec_module(app)
@@ -91,7 +91,7 @@ class Feedback(unittest.TestCase):
         app.D = SimpleNamespace(select=lambda *args, **kwargs: next(tool_choices))
         app.xbmcgui.DialogProgress = object
         app.KodiIO = lambda *args: object()
-        app.ReadOnlyReview = lambda *args: SimpleNamespace(health=lambda: visited.append("health"),
+        app.ReadOnlyReview = lambda *args: SimpleNamespace(health=lambda export: visited.append("health"),
                                                          setup=lambda: self.fail("unexpected setup"))
         app.full = lambda review: visited.append("folders")
         app.main()

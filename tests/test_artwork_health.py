@@ -38,7 +38,7 @@ class ArtworkHealthTest(unittest.TestCase):
     def test_health_entry_opens_browser_using_single_scan(self):
         with TemporaryDirectory() as temp:
             (Path(temp) / "small.png").write_bytes(b"small")
-            dialog = SimpleNamespace(yesno=lambda *_: False)
+            dialog = SimpleNamespace(select=lambda *_, **__: 0, yesno=lambda *_: False)
             formats = {32344: "{}: {} checked, {} complete, {} found",
                        32347: "{} of {} entries, depth {}", 32287: "Artwork {:.2f} MB ({:,} bytes)"}
             progress = lambda: SimpleNamespace(create=lambda *_: None, iscanceled=lambda: False,
@@ -49,7 +49,7 @@ class ArtworkHealthTest(unittest.TestCase):
             with patch.dict(sys.modules, {"health_window": browse}), \
                  patch.object(review, "_choose_folder", return_value=folder_path(temp)), \
                  patch("review_ui.folder_health", wraps=folder_health) as scan:
-                review.health()
+                review.health(unittest.mock.Mock())
             scan.assert_called_once()
             browse.browse.assert_called_once()
             _title, _root, counts, result, report, *_ = browse.browse.call_args.args

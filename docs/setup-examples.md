@@ -1,0 +1,23 @@
+# Set up a comparison or Folder Health check
+
+## Compare Kodi entries or selected files
+
+- **Kodi already indexes both copies.** Open **Scan Kodi library**, choose a match, then highlight a file and press **Right → Compare**. Kodi title/year and provider IDs can point to records worth reviewing. Filename qualifiers keep separate people, episodes and trailers from collapsing into one weak title/year group. Different filenames can also hide a real match. Compare checks the two selected files for sizes, including supported ISO images on accessible local, SMB or NFS paths. Stale paths, directories, streams, archive members and unsupported archives such as ZIP, RAR or 7z show **Unknown** with a reason.
+- **One copy lives in a folder you haven’t indexed.** For example, put `Night at the Dunes (1984).avi` under `Classics` and `Night.at.the.Dunes.1080p.mkv` under `Transfers`. Use **Scan selected folders** to select both roots. Check **Possible matches** for the filename hint. **Identical files** requires full byte hashing of same-size candidates. The scan treats a supported ISO as a whole file and ignores ZIP, RAR and 7z archives. It does not inspect disc or archive contents.
+- **Add artwork to a disposable example.** Assign a poster or thumbnail in Kodi, or put `Night at the Dunes (1984)-poster.jpg` or `Night at the Dunes (1984)-thumb.png` beside the local AVI. A selected-folder result uses Kodi art only if its exact path can be tied to an indexed movie. Otherwise, it can show its own unambiguous local sidecar. Kodi artwork hosted elsewhere can appear if a checked copy is already in Kodi’s local cache. A shared folder poster, an uncached URL or a missing file-specific sidecar can leave a column without artwork. A small display uses the stacked text view.
+
+## Check nested artwork on SMB or NFS
+
+Use existing sources visible to Kodi. For example, select the parent directory `smb://nas/Movies/` or `nfs://nas/export/Movies/`. It might contain its own `poster.jpg` and `fanart.jpg`, plus `Film A/Film A.mkv`, `Film A/poster.jpg` and `Film A/fanart.jpg`. In **Tools → Folder Health**, choose **Selected folder and subfolders** to include both sets of artwork. **Selected folder only** counts the artwork directly in the parent. Missing optional artwork is simply a zero count. Legacy XBMC `.tbn` files count toward artwork totals in their own **Legacy TBN** category, not as posters or fanart. Folder Health does not open or preview them.
+
+The header shows the selected scope and folder coverage. **Folder breakdown** shows direct counts and any listing problem for each checked folder. **View folder report** shows the budget, warnings and largest examples. The artwork list is paged and its size filter changes what you see without changing the inventory totals. A checked local POSIX JPEG or PNG can be previewed. SMB/NFS and Windows use metadata in the Folder Health viewer.
+
+Recursive checks stop at a 4,096-entry work budget and 16 levels below the selected folder. Work includes folder checks. Partial, truncated and cancelled results count only observations made so far. Kodi may return an empty network listing when a share is unavailable, so it remains unverified. Hidden-entry visibility can also make network results partial. Local links are never traversed by Folder Health.
+
+## Save a shareable Folder Health report
+
+Choose **Export report** from the Folder Health results, including when the scan found no artwork or ended early. Preview the text, confirm and choose a writable local folder, USB drive or filesystem mount. The report includes counts, scope, source type and recognized warning categories. It leaves out filenames, paths, share names and credentials. To put the report on a Kodi SMB/NFS source, save it locally and use Kodi File Manager to copy it yourself. Match-list reports are available from **Reports** in the two comparison scans. The private JSON match list includes paths and is for personal use.
+
+## Preview one proposed move
+
+From **Scan selected folders → Identical files**, review one synthetic file and open **File actions · Dry Run → Move (Dry Run)**. Under **Holding folders for Move (Dry Run)**, pair an existing source such as `/test/Movies` with a separate existing holding root such as `/test/Holding`. For a local verification example, create the corresponding relative parent in the holding root and leave the target name unused. The preview shows the proposed destination for the selected file and any conflicts or unverified checks. Mappings are session-only. **Confirm Dry Run** records no file changes. Move and Delete never execute file operations or sort a folder, and metadata or filename hints cannot make a plan ready.

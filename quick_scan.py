@@ -1,11 +1,12 @@
 """Convert paginated, read-only Kodi movie metadata to matcher records."""
 from hashlib import sha256
 
-from file_views import file_path, indexed_poster
-from paths import display_path
+from file_views import artwork_refs, file_path
+from filename_hints import library_filename_title
+from paths import display_path, is_in_extras
 from report_export import source_type
 
-FIELDS = ("file", "title", "year", "uniqueid", "playcount", "runtime", "streamdetails", "art")
+FIELDS = ("file", "title", "year", "uniqueid", "playcount", "runtime", "streamdetails", "art", "thumbnail")
 DETAILS = ("title", "year", "uniqueid", "playcount", "runtime", "streamdetails")
 
 
@@ -45,16 +46,40 @@ def read_movies(rpc, cancelled=lambda: False, page_size=250, *, review_paths=Non
             if review_paths is not None and isinstance(path, str) and path:
                 review_paths[movie_id] = path
             if review_art is not None:
-                poster = indexed_poster(row.get("art"))
-                if poster:
-                    review_art[movie_id] = poster
+                refs = artwork_refs(row)
+                if refs:
+                    review_art[movie_id] = refs
             # The exact internal key and redacted display path are deliberately separate.
             safe_name = display_path(path)
-            key = sha256(path.encode("utf-8", "surrogatepass")).hexdigest() if file_path(path) is not None else ""
+            parsed = file_path(path)
+            key = sha256(path.encode("utf-8", "surrogatepass")).hexdigest() if parsed else ""
             core = {k: row[k] for k in DETAILS if k in row}
             core.update(id=movie_id,path=key,display_path=safe_name,source_type=source_type(path))
+            if parsed:
+                name = library_filename_title(parsed.parts[-1], row.get("year"))
+                if name:
+                    core["filename_title"] = (name, is_in_extras(path))
             core.setdefault("title","")
             movies.append(core)
         if end == count:
             return movies
         offset = end
+
+def artwork_for_path(rpc, raw):
+    """Look up artwork for a selected filesystem row by its exact indexed path."""
+    parsed = file_path(raw)
+    if parsed is None:
+        return ()
+    limit = 50
+    result = rpc("VideoLibrary.GetMovies", {
+        "properties": ["file", "art", "thumbnail"],
+        "filter": {"field": "filename", "operator": "is", "value": parsed.raw_parts[-1]},
+        "limits": {"start": 0, "end": limit},
+    })
+    rows, limits = result.get("movies", []), result.get("limits")
+    if (not isinstance(rows, list) or not isinstance(limits, dict)
+            or len(rows) > limit or limits.get("total") != len(rows)):
+        return ()
+    matches = [row for row in rows if isinstance(row, dict) and row.get("file") == raw]
+    refs = {artwork_refs(row) for row in matches}
+    return refs.pop() if len(refs) == 1 else ()

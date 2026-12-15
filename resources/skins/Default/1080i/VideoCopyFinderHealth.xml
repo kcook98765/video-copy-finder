@@ -40,8 +40,12 @@
       <font>font13</font><textcolor>FFE0F1FD</textcolor><aligny>center</aligny>
     </control>
     <control type="label" id="14">
-      <left>82</left><top>196</top><width>1756</width><height>45</height>
+      <left>82</left><top>196</top><width>884</width><height>45</height>
       <font>font13</font><textcolor>FFBAD5EA</textcolor><aligny>center</aligny>
+    </control>
+    <control type="label" id="19">
+      <left>981</left><top>196</top><width>857</width><height>45</height>
+      <font>font13</font><textcolor>FFBAD5EA</textcolor><align>right</align><aligny>center</aligny>
     </control>
     <control type="image">
       <left>835</left><top>270</top><width>1004</width><height>420</height>
@@ -60,34 +64,46 @@
       <font>font13</font><textcolor>FFF0F4FA</textcolor>
     </control>
     <control type="button" id="200">
-      <left>80</left><top>946</top><width>340</width><height>66</height>
+      <left>80</left><top>946</top><width>248</width><height>66</height>
       <font>font13</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
       <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
-      <onleft>204</onleft><onright>201</onright><onup>100</onup><ondown>100</ondown>
+      <onleft>206</onleft><onright>201</onright><onup>100</onup><ondown>100</ondown>
     </control>
     <control type="button" id="201">
-      <left>433</left><top>946</top><width>340</width><height>66</height>
+      <left>332</left><top>946</top><width>248</width><height>66</height>
       <font>font13</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
       <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
       <onleft>200</onleft><onright>202</onright><onup>100</onup><ondown>100</ondown>
     </control>
     <control type="button" id="202">
-      <left>786</left><top>946</top><width>340</width><height>66</height>
+      <left>584</left><top>946</top><width>248</width><height>66</height>
       <font>font13</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
       <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
       <onleft>201</onleft><onright>203</onright><onup>100</onup><ondown>100</ondown>
     </control>
     <control type="button" id="203">
-      <left>1139</left><top>946</top><width>340</width><height>66</height>
+      <left>836</left><top>946</top><width>248</width><height>66</height>
       <font>font13</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
       <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
       <onleft>202</onleft><onright>204</onright><onup>100</onup><ondown>100</ondown>
     </control>
     <control type="button" id="204">
-      <left>1492</left><top>946</top><width>340</width><height>66</height>
+      <left>1088</left><top>946</top><width>248</width><height>66</height>
       <font>font13</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
       <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
-      <onleft>203</onleft><onright>200</onright><onup>100</onup><ondown>100</ondown>
+      <onleft>203</onleft><onright>205</onright><onup>100</onup><ondown>100</ondown>
+    </control>
+    <control type="button" id="205">
+      <left>1340</left><top>946</top><width>248</width><height>66</height>
+      <font>font13</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
+      <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
+      <onleft>204</onleft><onright>206</onright><onup>100</onup><ondown>100</ondown>
+    </control>
+    <control type="button" id="206">
+      <left>1592</left><top>946</top><width>248</width><height>66</height>
+      <font>font13</font><textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor><textoffsetx>16</textoffsetx>
+      <texturefocus colordiffuse="FF126E98">vcf-solid.png</texturefocus><texturenofocus colordiffuse="FF254057">vcf-solid.png</texturenofocus>
+      <onleft>205</onleft><onright>200</onright><onup>100</onup><ondown>100</ondown>
     </control>
     <control type="label" id="18">
       <left>82</left><top>1019</top><width>1756</width><height>43</height>

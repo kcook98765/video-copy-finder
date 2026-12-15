@@ -1,7 +1,8 @@
 """Display-only file data derived from the current scan."""
-from dataclasses import dataclass, field as dataclass_field
+from dataclasses import dataclass, replace
 import ntpath
 import os
+import re
 import stat
 from urllib.parse import unquote, urlsplit
 
@@ -40,14 +41,12 @@ def file_status(raw, *, verify=False, max_size=None):
     if not verify or parsed.remote or len(parsed.parts) > 40:
         return UNVERIFIED
     if parsed.windows:
-        if max_size is not None:
-            return UNVERIFIED
         if os.name != "nt" or parsed.base.startswith("\\" * 2):
             return UNVERIFIED
         # The Windows adapter checks reparse, offline and non-disk attributes.
         from windows_inspection import selected_file_status
         try:
-            mode = selected_file_status(parsed)
+            mode = selected_file_status(parsed, max_size=max_size)
         except OSError:
             return UNVERIFIED
         return MISSING if mode is None else AVAILABLE if mode == stat.S_IFREG else NONFILE
@@ -79,39 +78,88 @@ def file_status(raw, *, verify=False, max_size=None):
             os.close(fd)
 
 
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
+MAX_ART_BYTES = 16 * 1024 * 1024
+_CACHED_IMAGE = re.compile(r"[0-9a-f]/[0-9a-f]{8}\.(?:jpg|jpeg|png|webp)", re.I)
+
+
 def sidecar_poster(raw):
-    """Check at most three exact file-specific local sidecar names, not a folder or title search."""
+    """Use a unique file-specific poster or thumb, without guessing shared folder art."""
     parsed = file_path(raw)
-    if parsed is None or parsed.remote or parsed.windows:
+    if parsed is None or parsed.remote:
         return ""
     stem, extension = os.path.splitext(parsed.path)
     if not stem or not extension:
         return ""
-    candidates = []
-    for ext in (".jpg", ".jpeg", ".png"):
-        candidate = stem + "-poster" + ext
-        if file_status(candidate, verify=True, max_size=16 * 1024 * 1024) == AVAILABLE:
-            candidates.append(candidate)
-    return candidates[0] if len(candidates) == 1 else ""
+    for role in ("poster", "thumb"):
+        candidates = [stem + "-" + role + ext for ext in IMAGE_EXTENSIONS]
+        matches = [p for p in candidates if file_status(p, verify=True, max_size=MAX_ART_BYTES) == AVAILABLE]
+        if len(matches) == 1:
+            return matches[0]
+    return ""
 
 
-def indexed_poster(art):
-    """Use the exact local Kodi-assigned poster; do not trigger an uncached network fetch."""
-    ref = art.get("poster") if isinstance(art, dict) else None
-    if not isinstance(ref, str) or not ref or len(ref) > 8192 or not all(c.isprintable() for c in ref):
-        return ""
-    candidate = unquote(ref[8:-1] if ref.endswith("/") else ref[8:]) if ref.startswith("image://") else ref
-    if not candidate or not all(c.isprintable() for c in candidate) or "|" in candidate:
-        return ""
-    if "://" not in candidate:
-        image = ntpath.splitext(candidate)[-1].casefold() in (".jpg", ".jpeg", ".png", ".webp")
-        return ref if image and file_path(candidate) and not candidate.startswith(("//", "\\" * 2)) else ""
-    try:
-        uri = urlsplit(candidate)
-        if uri.scheme == "special" and uri.netloc in ("profile", "masterprofile", "home", "thumbnails"):
-            return ref if not (uri.query or uri.fragment or ".." in unquote(uri.path).split("/")) else ""
-    except ValueError:
-        pass
+def artwork_refs(row):
+    art = row.get("art")
+    art = art if isinstance(art, dict) else {}
+    refs = (art.get("poster"), art.get("thumb"), row.get("thumbnail"))
+    return tuple(dict.fromkeys(ref for ref in refs if isinstance(ref, str)
+                               and 0 < len(ref) <= 8192 and ref.isprintable()))
+
+
+def compare_artwork(refs, raw, translate, cache_lookup):
+    """Resolve only an existing local image or Kodi's local copy of assigned artwork."""
+    def local_image(path):
+        parsed = file_path(path)
+        if (parsed is None or parsed.remote or path.startswith(("//", "\\\\")) or
+                ntpath.splitext(path)[1].casefold() not in IMAGE_EXTENSIONS):
+            return ""
+        return path if file_status(path, verify=True, max_size=MAX_ART_BYTES) == AVAILABLE else ""
+
+    for ref in refs:
+        candidate = unquote(ref[8:].partition("/")[0]) if ref.startswith("image://") else ref
+        if not candidate.isprintable() or "|" in candidate:
+            continue
+        if ref.startswith("image://video@"):
+            # Kodi can already have a generated thumb. Only the cache file is eligible.
+            candidate = ref
+        if "://" not in candidate:
+            image = local_image(candidate)
+        else:
+            try:
+                uri = urlsplit(candidate)
+                if uri.scheme == "special" and uri.netloc in ("profile", "masterprofile", "home", "thumbnails"):
+                    # Translate the Kodi alias, then check the resulting ordinary path.
+                    if uri.query or uri.fragment or ".." in unquote(uri.path).split("/"):
+                        continue
+                    image = local_image(translate(candidate))
+                elif (uri.scheme in ("smb", "nfs", "http", "https") and uri.hostname
+                      or ref.startswith("image://video@")):
+                    cached = cache_lookup(ref, candidate)
+                    image = local_image(translate(cached)) if cached else ""
+                else:
+                    continue
+            except (AttributeError, OSError, RuntimeError, ValueError):
+                continue
+        if image:
+            return image
+    return sidecar_poster(raw)
+
+
+def cached_artwork_path(ref, candidate, rpc):
+    # Kodi versions can store a wrapped URL or the original image URL.
+    keys = tuple(dict.fromkeys((ref, candidate)))
+    rules = [{"field": "url", "operator": "is", "value": key} for key in keys]
+    result = rpc("Textures.GetTextures", {"properties": ["url", "cachedurl"],
+                                          "filter": rules[0] if len(rules) == 1 else {"or": rules}})
+    rows = result.get("textures")
+    if isinstance(rows, list):
+        for key in keys:
+            for row in rows:
+                if isinstance(row, dict) and row.get("url") == key:
+                    cached = row.get("cachedurl")
+                    if isinstance(cached, str) and _CACHED_IMAGE.fullmatch(cached):
+                        return "special://thumbnails/" + cached
     return ""
 
 
@@ -124,7 +172,9 @@ class FileView:
     comparable: bool  # Syntactic path support, not a prerequisite to compare rows.
     in_extras: bool = False
     status: int = 0
-    artwork: str = dataclass_field(default="", repr=False)
+
+    def with_size(self, size, status):
+        return replace(self, fields=((32218, size), *self.fields[1:]), status=status)
 
     def pane(self, tr):
         fields = ([(32305, tr(self.status))] if self.status else []) + [(32217, shorten(self.parent, 94)), *self.fields]
@@ -146,7 +196,7 @@ class FileView:
         return "\n".join(lines)
 
 
-def make_file_view(path, raw, fallback, fields, unknown, *, status=0, artwork=""):
+def make_file_view(path, raw, fallback, fields, unknown, *, status=0):
     safe = display_path(path)
     is_placeholder = safe in ("[unavailable path]", "[non-file Kodi path]")
     parent, name = ntpath.split("" if is_placeholder else safe)
@@ -156,4 +206,4 @@ def make_file_view(path, raw, fallback, fields, unknown, *, status=0, artwork=""
     full = safe.replace("[", "［").replace("]", "］")
     comparable = file_path(raw) is not None
     return FileView(plain(name or fallback) or unknown, full, plain(parent) or unknown, fields,
-                    comparable, comparable and is_in_extras(raw), status, artwork)
+                    comparable, comparable and is_in_extras(raw), status)

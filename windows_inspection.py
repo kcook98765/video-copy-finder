@@ -153,7 +153,7 @@ def inspect(path, limit, check, expected=None):
     return before, tuple(sorted(entries, key=lambda entry: entry.name)), reason
 
 
-def selected_file_status(path):
+def selected_file_status(path, *, max_size=None):
     """Read one selected item's mode only after confirming its local ancestry."""
     try:
         from ctypes import windll
@@ -168,7 +168,9 @@ def selected_file_status(path):
     except FileNotFoundError:
         mode = None
     else:
-        mode = _stamp(path, listed)[3]
+        size, _, _, mode, *_ = _stamp(path, listed)
+        if max_size is not None and mode == stat.S_IFREG and not 0 < size <= max_size:
+            raise InspectionError("windows_unsafe")
     if ancestry(parent, lambda: None) != before:
         raise InspectionError("changed")
     return mode

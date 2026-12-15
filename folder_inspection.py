@@ -1,9 +1,11 @@
 """Bounded metadata-only inspections for cleanup, health and holding previews."""
 from bisect import bisect_right
+from collections import Counter
 from dataclasses import dataclass, field
 import ntpath
 import os
 import re
+from typing import Optional
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 from full_scan import VIDEO
@@ -14,6 +16,9 @@ HEALTH_LIMIT = 4096
 HEALTH_DEPTH = 16
 TOP = 20
 BYTES_PER_MB = 1_000_000
+ART_ROLES = ("poster", "fanart", "thumb", "other", "legacy_tbn")
+LEGACY_ART_EXTENSION = ".tbn"
+ART_ROLE = re.compile(r"(?:^|-)(poster|fanart|thumb)(?:-?\d+)?$")
 ART = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif"})
 SUB = frozenset({".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".smi", ".sup"})
 ART_NAMES = frozenset({"art", "poster", "fanart", "thumb", "landscape", "banner", "clearart",
@@ -279,13 +284,32 @@ class HealthArtwork:
     ancestry: tuple = field(repr=False)
 
 
+@dataclass
+class HealthFolder:
+    label: str
+    parent: Optional[int]
+    state: str
+    reason: str
+    size: int = 0
+    art_size: int = 0
+    media: int = 0
+    roles: Counter = field(default_factory=Counter)
+
+
+def artwork_role(name):
+    match = ART_ROLE.search(os.path.splitext(name.casefold())[0])
+    return match.group(1) if match else "other"
+
+
 def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
-                  max_entries=HEALTH_LIMIT, max_depth=HEALTH_DEPTH, hints=False):
+                  max_entries=HEALTH_LIMIT, max_depth=HEALTH_DEPTH, hints=False, recursive=True):
     """Stack and report memory grow only with the accepted entry budget."""
+    max_depth = max_depth if recursive else 0
     remaining = max_entries
     todo = [(root, 0, None, None)]
     folders = []
     artwork = []
+    roles = Counter()
     warnings = []
     sidecars = {"likely": [], "uncertain": []}
     state = "complete"
@@ -312,28 +336,33 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
             visited += 1
             snapshot = stable_folder(path, io, remaining, check, expected=expected)
             remaining -= len(snapshot.entries)
-            if snapshot.state != "complete":
-                warnings.append((label, snapshot.reason))
-                if not snapshot.entries and snapshot.reason != "visibility":
-                    continue
-            else:
+            if snapshot.state == "complete":
                 complete += 1
+            else:
+                warnings.append((label, snapshot.reason))
             ancestry = snapshot.stamp[0] if snapshot.stamp and not (path.remote or path.windows) else ()
             index = len(folders)
-            # Subtotals roll up in reverse visit order after all reads.
-            totals = [0, 0, label, parent]
-            folders.append(totals)
+            folder = HealthFolder(label, parent, snapshot.state, snapshot.reason)
+            folders.append(folder)
             for entry in snapshot.entries:
                 child = path.child(entry.name, entry.raw)
                 if entry.kind == "directory":
-                    if snapshot.state != "complete" and snapshot.reason != "visibility":
+                    if not recursive or (snapshot.state != "complete" and snapshot.reason != "visibility"):
                         continue  # Retain direct observations; do not descend into an unverified listing.
                     guard = (*snapshot.stamp, entry.signature) if path.windows else None
                     todo.append((child, depth + 1, index, guard))
                 else:
-                    totals[0] += entry.size
-                    if entry_category(entry) == "art":
-                        totals[1] += entry.size
+                    folder.size += entry.size
+                    if entry.kind == "file" and os.path.splitext(entry.name)[1].casefold() in VIDEO:
+                        folder.media += 1
+                    # Legacy thumbnails are an inventory observation only, not sidecar or preview evidence.
+                    legacy = (entry.kind == "file" and
+                              os.path.splitext(entry.name)[1].casefold() == LEGACY_ART_EXTENSION)
+                    if legacy or entry_category(entry) == "art":
+                        folder.art_size += entry.size
+                        role = "legacy_tbn" if legacy else artwork_role(entry.name)
+                        folder.roles[role] += 1
+                        roles[role] += 1
                         artwork.append(HealthArtwork(entry.size, display_path(child.path), entry.name,
                                                       child, entry.signature, ancestry))
             if hints and not (path.remote or path.windows):
@@ -345,19 +374,22 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
         warnings.append((label, error.args[0]))
     if state != "cancelled" and warnings:
         state = "truncated" if any(reason in ("limit", "depth") for _, reason in warnings) else "partial"
-    for size, art, _, parent in reversed(folders):
+    ranked = [(folder.size, folder.art_size, folder.label) for folder in folders]
+    for index in reversed(range(len(folders))):
+        parent = folders[index].parent
         if parent is not None:
-            folders[parent][0] += size
-            folders[parent][1] += art
-    ranked = [(size, art, label) for size, art, label, _ in folders]
+            size, art, _ = ranked[index]
+            total, total_art, label = ranked[parent]
+            ranked[parent] = (total + size, total_art + art, label)
     art_rows = tuple(sorted(artwork, key=lambda row: (-row.size, row.label)))
     return {"state": state, "art": [(row.size, row.label) for row in art_rows[:TOP]],
             "art_rows": art_rows, "art_sizes": tuple(row.size for row in reversed(art_rows)),
             "scan_counts": (visited, complete, max_entries - remaining, max_entries, max_depth),
-            "root_art_size": folders[0][1] if folders else None,
+            "recursive": recursive, "roles": roles, "folder_rows": tuple(folders),
+            "root_art_size": ranked[0][1] if ranked and folders[0].state != "unverified" else None,
             "folders": sorted(ranked, reverse=True)[:TOP],
             "art_folders": sorted(ranked, key=lambda row: (row[1], row[0], row[2]), reverse=True)[:TOP],
-            "counts": (len(artwork), len(folders)),
+            "counts": (len(artwork), sum(folder.state != "unverified" for folder in folders)),
             "sidecars": {kind: sorted(items, reverse=True)[:TOP] if state == "complete" else []
                          for kind, items in sidecars.items()},
             "sidecar_counts": {kind: len(items) if state == "complete" else 0 for kind, items in sidecars.items()},

@@ -7,12 +7,48 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 
 import xbmcvfs
 
+from file_views import AVAILABLE, MISSING, NONFILE, UNVERIFIED, file_path, file_status
 from folder_inspection import Entry, InspectionError, network_name
-from full_scan import DirectoryLimit, UnverifiedDirectory
+from full_scan import VIDEO, DirectoryLimit, UnverifiedDirectory
 import windows_inspection
 
 NETWORK = {"smb", "nfs"}
 SEPARATORS = re.compile(r"[/\\]")
+
+ARCHIVES = frozenset({".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz"})
+ARCHIVE_SCHEMES = ("zip://", "rar://", "archive://", "7z://")
+SIZE_ARCHIVE, SIZE_EXTENSION, SIZE_CONTAINER, SIZE_UNAVAILABLE = range(32351, 32355)
+
+
+def compare_file_size(raw):
+    """Stat one selected supported file through Kodi VFS without reading its contents."""
+    status = file_status(raw, verify=True)
+    path = file_path(raw)
+    if path is None:
+        reason = SIZE_CONTAINER if isinstance(raw, str) and raw.lower().startswith(ARCHIVE_SCHEMES) else status
+        return status, None, reason, ""
+    if status == NONFILE:
+        return status, None, status, ""
+    extension = os.path.splitext(path.parts[-1])[1].casefold()
+    if extension not in VIDEO:
+        reason = SIZE_ARCHIVE if extension in ARCHIVES or re.fullmatch(r"\.r\d{2}", extension) else SIZE_EXTENSION
+        return status, None, reason, extension
+    if status == MISSING:
+        return status, None, MISSING, ""
+    if not path.remote and status != AVAILABLE:
+        return status, None, SIZE_UNAVAILABLE, ""
+    try:
+        info = xbmcvfs.Stat(path.path)
+        mode = info.st_mode()
+        kind = stat.S_IFMT(mode) if type(mode) is int and mode > 0 else 0
+        if kind and kind != stat.S_IFREG:
+            return NONFILE, None, NONFILE, ""
+        size = info.st_size()
+        if kind == stat.S_IFREG and type(size) is int and size >= 0:
+            return AVAILABLE, size, 0, ""
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        pass
+    return UNVERIFIED, None, SIZE_UNAVAILABLE, ""
 
 
 def _scheme(path):

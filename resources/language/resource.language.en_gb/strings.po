@@ -45,7 +45,7 @@ msgid "Likely same movie"
 msgstr ""
 
 msgctxt "#32011"
-msgid "Possible match · title and year"
+msgid "Possible match · Kodi title and year"
 msgstr ""
 
 msgctxt "#32012"
@@ -261,7 +261,7 @@ msgid "Same movie ID in Kodi. Editions and file contents may differ."
 msgstr ""
 
 msgctxt "#32066"
-msgid "Title and year match. The file contents were not compared."
+msgid "Kodi lists the same title and year. This is a metadata hint and gives no evidence of identical bytes."
 msgstr ""
 
 msgctxt "#32067"
@@ -1093,7 +1093,7 @@ msgid "Kodi has no path for this entry."
 msgstr ""
 
 msgctxt "#32301"
-msgid "Not a usable video file path."
+msgid "Directory or non-file path."
 msgstr ""
 
 msgctxt "#32302"
@@ -1154,4 +1154,60 @@ msgstr ""
 
 msgctxt "#32350"
 msgid "Folder listing unverified. Kodi returned an empty network listing."
+msgstr ""
+
+msgctxt "#32351"
+msgid "Unsupported archive type ({0})."
+msgstr ""
+
+msgctxt "#32352"
+msgid "Unsupported media extension ({0})."
+msgstr ""
+
+msgctxt "#32353"
+msgid "Archive member or listing."
+msgstr ""
+
+msgctxt "#32354"
+msgid "File size unavailable. Path may be stale or inaccessible."
+msgstr ""
+
+msgctxt "#32355"
+msgid "{0} · {1}"
+msgstr ""
+
+msgctxt "#32356"
+msgid "no extension"
+msgstr ""
+
+msgctxt "#32357"
+msgid "Selected folder and subfolders"
+msgstr ""
+
+msgctxt "#32358"
+msgid "Selected folder only"
+msgstr ""
+
+msgctxt "#32359"
+msgid "Posters: {0:,} · Fanart: {1:,} · Thumbs: {2:,} · Other artwork: {3:,} · Legacy TBN: {4:,}"
+msgstr ""
+
+msgctxt "#32360"
+msgid "Folder breakdown"
+msgstr ""
+
+msgctxt "#32361"
+msgid "Media files seen directly in this folder: {0:,}"
+msgstr ""
+
+msgctxt "#32362"
+msgid "Export report"
+msgstr ""
+
+msgctxt "#32363"
+msgid "No folder listings were collected."
+msgstr ""
+
+msgctxt "#32364"
+msgid "Artwork unavailable."
 msgstr ""

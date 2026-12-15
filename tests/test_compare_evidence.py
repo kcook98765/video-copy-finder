@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import quote
 
-from file_views import ABSENT, AVAILABLE, MISSING, NONFILE, UNVERIFIED, file_status, indexed_poster, sidecar_poster
+from file_views import ABSENT, AVAILABLE, MISSING, NONFILE, UNVERIFIED, compare_artwork, file_status, sidecar_poster
 from matcher import classify
 from quick_scan import read_movies
 from tests.test_results_navigation import load_app
@@ -84,14 +84,14 @@ class CompareEvidence(unittest.TestCase):
                     "limits": {"start": 0, "end": 3, "total": 3}}
         movies = read_movies(rpc, review_art=posters)
         self.assertIn("art", requests[0][1]["properties"])
-        self.assertEqual(posters, {17: cover_a, 27: cover_b})
+        self.assertEqual(posters, {17: (cover_a,), 27: (cover_b,)})
         self.assertFalse(any("art" in row for row in movies))
         for candidate in ("plugin://danger/thing", "image://smb%3A%2F%2Fu%3Ap%40nas%2Fcover.jpg/",
                           "https://img.test/cover.jpg?auth=private", "https://img.test/cover.jpg",
                           "image://" + quote("http://img.test/cover.jpg", safe="") + "/",
                           "smb://nas/media/poster.jpg", "nfs://nas/media/poster.jpg", "relative/poster.jpg",
                           "special://profile/%2e%2e/other.png", "file:///etc/passwd"):
-            self.assertEqual(indexed_poster({"poster": candidate}), "")
+            self.assertEqual(compare_artwork((candidate,), None, lambda path: path, lambda *_: ""), "")
 
     def test_quick_entrypoint_compares_stale_and_missing_metadata_without_offering_cleanup(self):
         app = load_app()
@@ -110,21 +110,26 @@ class CompareEvidence(unittest.TestCase):
             old, current = Path(tmp) / "Film.mkv", Path(tmp) / "Film (2026).mkv"
             old.write_bytes(b"test")
             old.rename(current)
+            artwork = Path(tmp) / "existing.jpg"
+            artwork.write_bytes(b"art fixture")
             common = {"title": "Film", "year": 2026, "uniqueid": {"tmdb": "7"}}
-            rows = [dict(common, movieid=1, file=str(old), art={"poster": "/test/old.jpg"}),
+            rows = [dict(common, movieid=1, file=str(old), art={"poster": str(artwork)}),
                     dict(common, movieid=2, file=str(current), art={"poster": "/test/current.jpg"}),
                     dict(common, movieid=3)]
             app.rpc = lambda *_: {"movies": rows, "limits": {"start": 0, "end": 3, "total": 3}}
             def browse(title, entries, shortlist, **kwargs):
                 self.assertEqual(len(entries), 3)
-                app.compare_files(entries[2], entries, kwargs["evidence"], kwargs["verify"])
+                app.compare_files(entries[2], entries, kwargs["evidence"],
+                                  lambda key, view: view.with_size("Unknown", file_status(
+                                      None if key[1] == 3 else str(old), verify=True)),
+                                  kwargs["find_art"])
                 for key, _ in entries:
                     kwargs["inspect"](key)
             app.browse_review = browse
             app.quick(review)
             self.assertEqual(cleanup, [str(current)])
-            self.assertEqual(views[0]["statuses"], (str(ABSENT), str(MISSING)))
-            self.assertEqual(views[0]["artwork"], ("", "/test/old.jpg"))
+            self.assertEqual(views[0]["statuses"], (f"{ABSENT} · 32364", str(MISSING)))
+            self.assertEqual(views[0]["artwork"], ("", str(artwork)))
             self.assertIn(str(old), read_only[0])
             self.assertIn(str(MISSING), read_only[0])
             self.assertIn(str(ABSENT), read_only[1])

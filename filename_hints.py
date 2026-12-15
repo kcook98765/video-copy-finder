@@ -49,6 +49,19 @@ def _signature(path):
     return (" ".join(words),year)
 
 
+def library_filename_title(leaf, year):
+    """Keep qualifiers in the weak Kodi title/year route, including episode numbers."""
+    stem, extension = leaf.rsplit(".", 1) if "." in leaf else ("", "")
+    if not stem or not extension:
+        return ""
+    text = unicodedata.normalize("NFKC", stem)
+    text = re.sub(r"(?<=[a-z0-9])(?=[A-Z][a-z])", " ", text)
+    words = _technical_tail(_WORD.findall(text.casefold()))
+    if len(words) > 1 and _YEAR.fullmatch(words[-1]) and int(words[-1]) == year:
+        words = _technical_tail(words[:-1])
+    return " ".join(words)
+
+
 def find_hints(entries, verified_groups):
     """Accept redacted paths and sizes. Exact groups alone are not repeated."""
     grouped=defaultdict(dict)

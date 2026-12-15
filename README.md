@@ -27,7 +27,7 @@ Scan Kodi library reports metadata-based candidates. Scan selected folders check
 | --- | --- | --- |
 | **Same file listed more than once** | Two Kodi library rows reference the exact same path. | This can be a duplicate library entry, but is not evidence of two stored files. Different-looking paths may still point to the same underlying file. Display paths hide URL credentials; matching still uses the underlying path value. |
 | **Likely same movie** | Entries on different paths share a typed IMDb or TMDb ID and have no conflicting known IDs in the group. | Kodi identifies them as the same title; they may be different encodes, languages, cuts, or editions. |
-| **Possible match · title and year** | Entries on different paths share a title after case and whitespace normalization and the same known year, without conflicting known IDs. | A lead to review, not proof. Similar titles, missing years, and conflicting IDs are not enough to confirm a match. |
+| **Possible match · Kodi title and year** | Kodi lists the same title and known year, and there are no conflicting known IDs. Distinct filename qualifiers can split the group. | Use this metadata hint to decide which files to examine. |
 | **Identical files** | In the folder scan, files with matching sizes have all their bytes read and produce the same SHA-256 hash. | The files match byte for byte. This does not imply their folders, external subtitles, or artwork match, or that removing one path would free space. |
 | **Possible match · filename** | Scan selected folders compares normalized filenames, ignoring the extension and a limited set of trailing format and transfer tags. A trailing year can strengthen a hint. Conflicting years, common episode and disc-part patterns, and generic names are screened out. | This is a filename hint, not a content comparison. A missing year weakens it. Different names or an unrecognized trailing tag can still hide a true duplicate. |
 
@@ -35,7 +35,7 @@ Scan Kodi library reports metadata-based candidates. Scan selected folders check
 
 No scan changes your media, folders, or Kodi library.
 
-## Install Video Copy Finder 0.1.17
+## Install Video Copy Finder 0.1.18
 
 Available for Kodi 19 Matrix, 20 Nexus, 21 Omega and 22 Piers. The exact ZIP was tested on Linux with Kodi 19.5, 20.5, 21.3 and 22 RC2. Windows and Shield were not requalified for this release.
 
@@ -46,7 +46,7 @@ Available for Kodi 19 Matrix, 20 Nexus, 21 Omega and 22 Piers. The exact ZIP was
 
 ### Alternative: the versioned GitHub ZIP
 
-1. [Download the 0.1.17 install ZIP](https://github.com/kcook98765/video-copy-finder/releases/download/v0.1.17/script.videocopyfinder-0.1.17.zip). Leave it zipped.
+1. [Download the 0.1.18 install ZIP](https://github.com/kcook98765/video-copy-finder/releases/download/v0.1.18/script.videocopyfinder-0.1.18.zip). Leave it zipped.
 2. In Kodi, choose **Add-ons → Install from zip file** and select the downloaded ZIP. If Kodi asks to enable **Unknown sources**, do so only if you trust the download.
 
 Open **Add-ons → Program add-ons → Video Copy Finder** after either installation.
@@ -57,15 +57,17 @@ Open **Add-ons → Program add-ons → Video Copy Finder** after either installa
 2. Open a match with **OK** to see its files. Highlight a file and press **OK** to review it. Press **OK** again to see nearby subtitles, artwork, other videos and subfolders.
 3. Use **Right** for options. **Mark / unmark** adds or removes the highlighted file from the **Shortlist**. **Choose a copy to keep** records a reference for this review. It makes no change to either file. **Back** returns to the previous list and selection.
 
-The right pane follows the highlighted file and shows its folder, scan size and any video details Kodi supplied. **Compare** shows two entries side by side. A Kodi entry with a missing or unusable path stays visible as library evidence, including its last known path when available. It does not become a verified duplicate or gain file actions. Compare can show each entry’s own local Kodi poster, or one unambiguous file-specific local poster in a folder scan. It does not fetch remote artwork. **In Extras** marks a file under a folder named Extras; it is context, not a recommendation to remove it. For Kodi library matches, each entry shows its watched status when Kodi supplies it; folder-only scans do not infer it. In larger groups you choose the second entry. **Full path** opens the complete displayed path when a long folder name is shortened in the pane.
+The right pane follows the highlighted file and shows its folder and any details from the scan or Kodi. **Compare** checks the sizes of the selected library files on demand and gives a reason when a size is unknown. Compare uses existing Kodi posters or thumbnails, including images in Kodi’s local cache. It can also use a unique local file-specific poster or thumb. Rows with stale or missing paths remain visible for metadata review. **In Extras** marks a file under a folder named Extras. In larger groups, choose the second entry. Use **Full paths** to read unshortened paths and details.
 
 **Filter** narrows the displayed results without rescanning. Open **Reports** for a shareable summary with paths removed, or a private JSON report with filenames and paths. Keep the private report for your own use.
 
-Use **Tools → Folder Health** to browse artwork and see how many folders were checked, what was found, and whether the scan hit a limit. **Size filter…** and **Show all sizes** update the current report without rescanning. The highlighted row can preview a checked local JPEG or PNG on POSIX systems such as Linux. Windows and network folders show file details without artwork thumbnails. Open **View folder report** for sizes, scan limits and warnings. Folder totals include checked subfolders; do not add overlapping rows. Optional filename hints flag unmatched or uncertain sidecars.
+Use **Tools → Folder Health** and choose the selected folder with or without subfolders. The results show coverage, poster and fanart counts, and whether the scan hit a limit. **Folder breakdown** shows directly observed media and artwork by folder. **Size filter…** and **Show all sizes** update the artwork list without rescanning. The selected artwork can preview a checked local JPEG or PNG on POSIX systems. Windows and SMB/NFS results show file details. Use **View folder report** for scan limits and warnings, or **Export report** on that same screen to save a redacted summary.
 
 From a file review, open **File actions · Dry Run** and choose **Delete (Dry Run)** or **Move (Dry Run)**. Review the selected file, checks and any reasons the plan is blocked. **Confirm Dry Run** closes the review with **No files changed**. Add-on Settings offers **Dry Run** as the only choice for each mode.
 
 Move shows a proposed holding destination and conflicts where they can be checked. Choose **Holding folders for Move (Dry Run)** inside the move preview to pair a media source with an existing preview destination or forget a pairing. Mappings last for the current session only. **Folder Health** is separate: it reports artwork and folder sizes, not move destinations. A name missing from a listing does not establish that a destination is safe. Optional **Developer details** shows inert proposed Kodi Python for verified local POSIX cases. The example stays on screen and is excluded from both reports.
+
+[See setup examples for Compare, nested NAS artwork, exports and Move Dry Run](docs/setup-examples.md).
 
 ## What the scans look like
 

@@ -71,6 +71,7 @@ def classify(movies):
             "path": path if isinstance(path, str) and path else None,
             "imdb": imdb_id,
             "tmdb": tmdb_id,
+            "filename_title": movie.get("filename_title", ""),
         }
 
     same_path_groups = set()
@@ -118,7 +119,17 @@ def classify(movies):
         result["same_title_id"].append(group_key)
         same_title_id_seen.add(group_key)
 
-    for (norm_title, year), ids in title_year_to_ids.items():
+    weak_groups = []
+    for ids in title_year_to_ids.values():
+        by_filename = defaultdict(set)
+        for mid in ids:
+            by_filename[movie_to_meta[mid]["filename_title"]].add(mid)
+        # A missing filename can join an otherwise unambiguous metadata group.
+        # It cannot bridge distinct filename qualifiers.
+        known_names = sum(bool(name) for name in by_filename)
+        weak_groups.extend(by_filename.values() if known_names > 1 else (ids,))
+
+    for ids in weak_groups:
         if len(ids) < 2:
             continue
 

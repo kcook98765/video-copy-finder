@@ -19,7 +19,7 @@ class Control:
 
     setText = setLabel
 
-    def setImage(self, image, *, useCache):
+    def setImage(self, image, useCache=True):
         self.image, self.useCache = image, useCache
 
     def setVisible(self, visible):
@@ -142,7 +142,7 @@ class ResultsWindowNavigation(unittest.TestCase):
         self.assertEqual(view.getControl(318).label, "Present")
         self.assertEqual(view.getControl(328).label, "Unverified")
         self.assertTrue(view.getControl(319).visible)
-        self.assertTrue(view.getControl(319).useCache)
+        self.assertFalse(view.getControl(319).useCache)
         self.assertEqual(view.getControl(319).image, "/fixture/cover.jpg")
         self.assertFalse(view.getControl(329).visible)
         press(view, "Back")

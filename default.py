@@ -10,14 +10,14 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from file_views import (ABSENT, AVAILABLE, NONFILE, UNVERIFIED, file_path, file_status,
-                        make_file_view, shorten, sidecar_poster)
+from file_views import (ABSENT, AVAILABLE, NONFILE, UNVERIFIED, cached_artwork_path,
+                        compare_artwork, file_path, file_status, make_file_view, shorten)
 from folder_picker import pick_folder
 from full_scan import scan_files
-from kodi_io import KodiIO
+from kodi_io import KodiIO, compare_file_size
 from matcher import classify
 from paths import display_path, plain
-from quick_scan import read_movies
+from quick_scan import artwork_for_path, read_movies
 from report_export import (make_private_report, make_report, save_private_report,
                            save_report, source_type)
 from results_ui import LIST, PAGE_SIZE, select as select_results
@@ -32,7 +32,7 @@ def tr(n):
 
 
 def rpc(method, params):
-    if method not in ("VideoLibrary.GetMovies", "Files.GetSources", "Settings.GetSettingValue"):
+    if method not in ("VideoLibrary.GetMovies", "Files.GetSources", "Settings.GetSettingValue", "Textures.GetTextures"):
         raise RuntimeError("unsupported operation")
     r = json.loads(xbmc.executeJSONRPC(json.dumps(
         {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})))
@@ -96,7 +96,7 @@ def movie_detail(m, *, include_path=True):
     return info + "\n" + path if include_path and path else info
 
 
-def movie_file(movie, raw, artwork=""):
+def movie_file(movie, raw):
     unknown = tr(32008)
     dimensions = resolution(movie)
     codec = video_stream(movie).get("codec")
@@ -107,7 +107,34 @@ def movie_file(movie, raw, artwork=""):
               (32221, tr(32222).format(*divmod(seconds, 60)) if type(seconds) is int and seconds > 0 else unknown),
               (32275, watched_status(movie)))
     return make_file_view(movie.get("display_path"), raw, movie.get("title", ""), fields, unknown,
-                          status=file_status(raw), artwork=artwork)
+                          status=file_status(raw))
+
+
+def readable_size(size):
+    for unit, scale in (("GiB", 2**30), ("MiB", 2**20), ("KiB", 2**10)):
+        if size >= scale:
+            return tr(32095).format(size / scale, unit, size)
+    return tr(32096).format(size)
+
+
+def compared_movie_file(raw, view):
+    status, size, reason, extension = compare_file_size(raw)
+    value = readable_size(size) if size is not None else tr(32355).format(
+        tr(32008), tr(reason).format(extension or tr(32356)))
+    return view.with_size(value, status)
+
+
+def selected_artwork(raw, refs):
+    return compare_artwork(refs, raw, lambda path: xbmcvfs.translatePath(path),
+                           lambda ref, url: cached_artwork_path(ref, url, rpc))
+
+
+def scanned_artwork(raw):
+    try:
+        refs = artwork_for_path(rpc, raw)
+    except (RuntimeError, TypeError, ValueError):
+        refs = ()
+    return selected_artwork(raw, refs)
 
 
 def export_report(mode, data, sources, match=None, entries=0):
@@ -250,7 +277,7 @@ def show_match(title, details):
     D.textviewer(title, details, usemono=False)
 
 
-def compare_files(focused, entries, evidence, verify=None, find_art=None):
+def compare_files(focused, entries, evidence, refresh=None, find_art=None):
     others = [(key, file) for key, file in entries if key != focused[0]]
     if not others:
         D.ok(tr(32216), tr(32225))
@@ -281,9 +308,9 @@ def compare_files(focused, entries, evidence, verify=None, find_art=None):
                 break
             page += -1 if page and selected == len(items) else 1
     left, right = focused[1], other
-    if verify:
-        left = replace(left, status=verify(focused[0]))
-        right = replace(right, status=verify(other_key))
+    if refresh:
+        left = refresh(focused[0], left)
+        right = refresh(other_key, right)
     sides = (tr(32223), tr(32224))
     details = "\n\n".join(f"{side}\n{file.full(tr)}" for side, file in zip(sides, (left, right)))
     try:
@@ -295,8 +322,11 @@ def compare_files(focused, entries, evidence, verify=None, find_art=None):
         show_match(tr(32216), evidence + "\n\n" + details)
         return
     columns = [file.column(side, tr) for side, file in zip(sides, (left, right))]
-    artwork = (find_art(focused[0]), find_art(other_key)) if find_art else (left.artwork, right.artwork)
+    artwork = (find_art(focused[0]), find_art(other_key)) if find_art else ()
     statuses = tuple(tr(file.status) if file.status else "" for file in (left, right))
+    if artwork:
+        statuses = tuple(" · ".join(filter(None, (status, "" if image else tr(32364))))
+                         for status, image in zip(statuses, artwork))
     focus = 200
     while True:
         answer = select_results(ADDON.getAddonInfo("path"), tr(32216), tr(32228), (),
@@ -309,7 +339,7 @@ def compare_files(focused, entries, evidence, verify=None, find_art=None):
         show_match(tr(32229), details)
 
 
-def browse_review(title, entries, shortlist, *, evidence="", inspect=None, shortlist_checks, verify=None, find_art=None):
+def browse_review(title, entries, shortlist, *, evidence="", inspect=None, shortlist_checks, refresh=None, find_art=None):
     """In-memory review, never a queue for writes. None is not an actionable ID."""
     reviewing = entries is None
     page = row = 0
@@ -349,7 +379,7 @@ def browse_review(title, entries, shortlist, *, evidence="", inspect=None, short
         if action == "back":
             return
         if action == "compare" and file:
-            compare_files((key, file), entries, evidence, verify, find_art)
+            compare_files((key, file), entries, evidence, refresh, find_art)
         elif action == "paths" and file:
             show_match(tr(32230), file.full(tr))
         elif action == "review":
@@ -434,7 +464,7 @@ def quick(review):
         def group(i):
             ids = groups[i]
             # Library entries can share a path.
-            entries = [(("movie", j), movie_file(index[j], raw_paths.get(j), indexed_art.get(j, ""))) for j in ids]
+            entries = [(("movie", j), movie_file(index[j], raw_paths.get(j))) for j in ids]
             def locate(offset):
                 j = ids[offset]
                 label = shown(index[j].get("display_path")) or plain(index[j]["title"]) or tr(32008)
@@ -464,7 +494,9 @@ def quick(review):
                 inspect(key)
 
             browse_review(tr(number), entries, shortlist, evidence=note,
-                          inspect=inspect_movie, shortlist_checks=shortlist_checks, verify=verify)
+                          inspect=inspect_movie, shortlist_checks=shortlist_checks,
+                          refresh=lambda key, view: compared_movie_file(raw_paths.get(key[1]), view),
+                          find_art=lambda key: selected_artwork(raw_paths.get(key[1]), indexed_art.get(key[1], ())))
         def searchable(i):
             return " ".join(f'{index[j]["title"]} {index[j].get("year") or ""}' for j in groups[i])
         def known(i):
@@ -559,12 +591,6 @@ def full(review):
     def private():
         export_private("full", result, roots=roots)
 
-    def readable_size(size):
-        for unit, scale in (("GiB", 2**30), ("MiB", 2**20), ("KiB", 2**10)):
-            if size >= scale:
-                return tr(32095).format(size / scale, unit, size)
-        return tr(32096).format(size)
-
     def inspect_paths(entries, path_at, evidence, detail):
         def locate(i):
             path = path_at(i)
@@ -595,7 +621,7 @@ def full(review):
                           evidence=tr(32067),
                           inspect=inspect_paths(entries, g["paths"].__getitem__, 32187, lambda _: size),
                           shortlist_checks=shortlist_checks,
-                          find_art=lambda key: sidecar_poster(raw_paths.get(g["paths"][key[-1]])))
+                          find_art=lambda key: scanned_artwork(raw_paths.get(g["paths"][key[-1]])))
         browse_report(tr(32003), tr(32072).format(len(groups)), len(groups),
                       item, detail, redacted, private, search_label=32116,
                       search_text=lambda i: " ".join(groups[i]["paths"]),
@@ -616,7 +642,7 @@ def full(review):
                           inspect=inspect_paths(entries, lambda j: g["files"][j][0], 32190,
                                                 lambda j: readable_size(g["files"][j][1])),
                           shortlist_checks=shortlist_checks,
-                          find_art=lambda key: sidecar_poster(raw_paths.get(g["files"][key[-1]][0])))
+                          find_art=lambda key: scanned_artwork(raw_paths.get(g["files"][key[-1]][0])))
         browse_report(tr(32040), tr(32072).format(len(possible)), len(possible),
                       item, detail, redacted, private, search_label=32116,
                       search_text=lambda i: possible[i]["title"] + " " + " ".join(p for p, _ in possible[i]["files"]),
@@ -647,8 +673,11 @@ def main():
     review = ReadOnlyReview(D, tr, select, xbmcgui.DialogProgress, KodiIO(shows_hidden_files), video_sources,
                             lambda key: ADDON.getSettings().getString(key))
 
+    def export_health(root, result):
+        export_report("health", result, {source_type(root.path)})
+
     def tools_menu():
-        tools = [(32167, review.health),
+        tools = [(32167, lambda: review.health(export_health)),
                  (32208, lambda: D.textviewer(tr(32208), tr(32209), usemono=False))]
         choice = 0
         while True:

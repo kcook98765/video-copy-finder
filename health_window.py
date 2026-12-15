@@ -7,7 +7,7 @@ from folder_inspection import BYTES_PER_MB
 from health_artwork import PAGE, Preview, artwork_label, matching
 from paths import plain
 
-LIST, CHANGE, RESET, PREVIOUS, NEXT, SUMMARY = 100, 200, 201, 202, 203, 204
+LIST, CHANGE, RESET, PREVIOUS, NEXT, SUMMARY, FOLDERS, EXPORT = 100, 200, 201, 202, 203, 204, 205, 206
 BACK = {9, 10, 92, 216, 247}
 PRESETS = (1, 2, 5, 10, 25, 50)
 
@@ -17,9 +17,10 @@ class HealthWindow(xbmcgui.WindowXMLDialog):
         self.getControl(10).setLabel(self.title)
         self.getControl(11).setLabel(self.root_label)
         self.getControl(13).setLabel(self.counts)
+        self.getControl(19).setLabel(self.roles)
         self.getControl(18).setLabel(self.tr(32348))
         for cid, label in ((CHANGE, 32340), (RESET, 32341), (PREVIOUS, 32342),
-                           (NEXT, 32343), (SUMMARY, 32280)):
+                           (NEXT, 32343), (SUMMARY, 32280), (FOLDERS, 32360), (EXPORT, 32362)):
             self.getControl(cid).setLabel(self.tr(label))
         self.minimum = None
         self.page = 0
@@ -44,7 +45,7 @@ class HealthWindow(xbmcgui.WindowXMLDialog):
         self.getControl(14).setLabel(tr(32345).format(label, len(self.page_rows), len(rows), self.page + 1, pages))
         self.index = None
         self.focus_preview()
-        self.setFocusId(LIST if self.page_rows else CHANGE)
+        self.setFocusId(LIST if self.page_rows else EXPORT)
 
     def focus_preview(self):
         position = self.getControl(LIST).getSelectedPosition()
@@ -95,8 +96,38 @@ class HealthWindow(xbmcgui.WindowXMLDialog):
                 self.refresh()
         elif cid == SUMMARY:
             self.dialog.textviewer(self.title, self.report, usemono=False)
+        elif cid == FOLDERS:
+            self.browse_folders()
+        elif cid == EXPORT:
+            self.export_report()
         elif cid == LIST:
             self.focus_preview()
+
+    def browse_folders(self):
+        page = 0
+        while True:
+            start = page * PAGE
+            folders = self.folders[start:start + PAGE]
+            if not folders:
+                self.dialog.ok(self.tr(32360), self.tr(32363))
+                return
+            items = [plain(folder.label) for folder in folders]
+            if page:
+                items.append(self.tr(32057))
+            more = start + len(folders) < len(self.folders)
+            if more:
+                items.append(self.tr(32058))
+            choice = self.dialog.select(self.tr(32360), items)
+            if choice < 0:
+                return
+            if choice < len(folders):
+                self.dialog.textviewer(self.tr(32360), self.folder_detail(folders[choice]), usemono=False)
+            elif page and choice == len(folders):
+                page -= 1
+            elif more and choice == len(items) - 1:
+                page += 1
+            else:
+                return
 
     def onAction(self, action):
         action_id = action.getId()
@@ -111,10 +142,12 @@ class HealthWindow(xbmcgui.WindowXMLDialog):
             self.focus_preview()
 
 
-def browse(title, root_label, counts, result, report, dialog, translate, io):
+def browse(title, root_label, counts, result, report, dialog, translate, io, *, roles, folder_detail, export):
     window = HealthWindow("VideoCopyFinderHealth.xml", os.path.dirname(__file__), "Default", "1080i")
     window.title, window.root_label, window.counts = title, root_label, counts
     window.rows, window.report = result["art_rows"], report
+    window.roles, window.folders, window.folder_detail = roles, result["folder_rows"], folder_detail
+    window.export_report = export
     window.dialog, window.tr = dialog, translate
     preview = window.preview = Preview(io)
     try:

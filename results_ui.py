@@ -32,7 +32,7 @@ class ResultsWindow(xbmcgui.WindowXMLDialog):
             poster = self.getControl(start + 9)
             poster.setVisible(bool(art))
             if art:
-                poster.setImage(art, useCache=True)
+                poster.setImage(art, False)
             self.getControl(start + 8).setLabel(status)
         control.reset()
         for label, detail, *name in self.rows:

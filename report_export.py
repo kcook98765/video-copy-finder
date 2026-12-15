@@ -5,12 +5,13 @@ import re
 from collections import Counter
 from uuid import uuid4
 
+from folder_inspection import ART_ROLES
 from paths import report_path as private_path
 
 MATCHES = {
     "same_path": "Multiple Kodi entries refer to the same path.",
     "same_title_id": "Different paths share a Kodi movie provider ID.",
-    "title_year_hint": "Kodi titles and years match; not proof of identical content.",
+    "title_year_hint": "Kodi titles and years match. This is metadata evidence only.",
     "exact": "Equal-size files have identical SHA-256 results.",
     "filename_year": "Normalized filenames and year match; no content comparison.",
     "filename_no_year": "Normalized filenames match, but a year is missing; weak hint.",
@@ -25,10 +26,21 @@ WARNINGS = {
     "unverified_read": "File byte count unverified",
     "read_failed": "Read failed",
 }
+HEALTH_WARNINGS = {
+    "limit": "Entry budget reached",
+    "depth": "Folder depth limit reached",
+    "unavailable": "Folder or entry unavailable",
+    "unsafe": "Unsafe or nonregular entry",
+    "unsupported": "Unsupported folder source",
+    "changed": "Folder changed during inspection",
+    "empty_network": "Empty VFS response could not be verified",
+    "ambiguous": "Directory listing contained ambiguous names",
+    "visibility": "Visibility of hidden entries unverified",
+}
 VERSIONS = re.compile(r"^([0-9]{1,2}\.[0-9]{1,2}(?:\.[0-9]{1,3})?)(?=$|[ +\-])")
 SOURCE_NAMES = {"local": "Local", "smb": "SMB", "nfs": "NFS", "other": "Other/unknown"}
 STATUSES = {"complete": "Complete", "partial": "Partial", "cancelled": "Cancelled",
-            "failed": "Failed"}
+            "failed": "Failed", "truncated": "Truncated", "unverified": "Unverified"}
 
 
 def source_type(path):
@@ -54,20 +66,43 @@ def _version(s):
 def make_report(mode, data, *, sources=(), versions=("", ""), match=None, entries=0):
     """Build text solely from fixed labels, numeric counts and approved enums."""
     quick = mode == "quick"
+    health = mode == "health"
+    scan_name = {"quick": "Scan Kodi Movie Library", "full": "Scan Selected Folders",
+                 "health": "Folder Health"}[mode]
     source_names = sorted({SOURCE_NAMES.get(s, "Other/unknown") for s in sources if isinstance(s,str)})
     lines = ["Video Copy Finder - redacted test report",
              f"Add-on: {_version(versions[0])} | Kodi: {_version(versions[1])}",
-             "Scan: " + ("Scan Kodi Movie Library" if quick else "Scan Selected Folders"),
+             "Scan: " + scan_name,
              "Sources: " + (", ".join(source_names) or "Unknown"),
              "Status: " + STATUSES.get(data.get("state"), "Unknown")]
-    fields = (("Movies checked","movies"),("Shared-path groups","same_path"),
-              ("Movie ID groups","same_title_id"),("Title/year hints","title_year_hint")) if quick else (
-              ("Video files found","found"),("Files hashed","hashed"),
-              ("Verified groups","exact"),("Possible groups","possible"),("Warnings","warning_count"))
-    lines.extend(f"{label}: {_count(data.get(k)):,}" for label,k in fields)
+    if health:
+        scope = "Selected folder and subfolders" if data["recursive"] else "Selected folder only"
+        checked, complete, work, budget, depth = data["scan_counts"]
+        lines.extend((
+            f"Scope: {scope}",
+            f"Folders checked: {_count(checked):,}",
+            f"Complete folder listings: {_count(complete):,}",
+            f"Scan budget: {_count(work):,}/{_count(budget):,}",
+            f"Maximum depth: {_count(depth):,}",
+            f"Artwork observed: {_count(data['counts'][0]):,}",
+            f"Warnings: {_count(data['warning_count']):,}",
+        ))
+        for role in ART_ROLES:
+            label = "Legacy TBN" if role == "legacy_tbn" else role.capitalize()
+            lines.append(f"{label}: {_count(data['roles'].get(role)):,}")
+        if data["state"] != "complete":
+            lines.append("Totals reflect only observed entries. Coverage is incomplete.")
+    else:
+        fields = (("Movies checked", "movies"), ("Shared-path groups", "same_path"),
+                  ("Movie ID groups", "same_title_id"), ("Title/year hints", "title_year_hint")) if quick else (
+                  ("Video files found", "found"), ("Files hashed", "hashed"),
+                  ("Verified groups", "exact"), ("Possible groups", "possible"), ("Warnings", "warning_count"))
+        lines.extend(f"{label}: {_count(data.get(key)):,}" for label, key in fields)
     if not quick:
-        warnings = Counter(w for w in data.get("warning_codes", ()) if isinstance(w, str) and w in WARNINGS)
-        lines.extend(f"- {WARNINGS[w]}: {n:,}" for w,n in sorted(warnings.items()))
+        labels = HEALTH_WARNINGS if health else WARNINGS
+        codes = (code for _, code in data["warnings"]) if health else data.get("warning_codes", ())
+        warnings = Counter(code for code in codes if isinstance(code, str) and code in labels)
+        lines.extend(f"- {labels[code]}: {count:,}" for code, count in sorted(warnings.items()))
         omitted = max(0, _count(data.get("warning_count")) - sum(warnings.values()))
         if omitted:
             lines.append(f"- Other or not individually listed: {omitted:,}")

@@ -1,6 +1,6 @@
 """The manual read-only tools. Keep raw paths out of dialog labels and reports."""
 from dry_run import OPERATIONS, ignored_setting, plan_dry_run, render_developer, render_summary
-from folder_inspection import (BYTES_PER_MB, PREVIEW_LIMIT, TOP,
+from folder_inspection import (ART_ROLES, BYTES_PER_MB, PREVIEW_LIMIT, TOP,
                                InspectionError, candidate_folder,
                                entry_category, folder_health, folder_path, overlap)
 from paths import display_path, plain
@@ -241,10 +241,13 @@ class ReadOnlyReview:
             lines.append(tr(32199))
         return "\n".join(lines)
 
-    def health(self):
+    def health(self, export_report):
         tr, title = self.tr, self.tr(32167)
         root = self._choose_folder(title)
         if root is None:
+            return
+        scope = self.dialog.select(title, [tr(32357), tr(32358)], preselect=0)
+        if scope not in (0, 1):
             return
         hints = not (root.remote or root.windows) and self.dialog.yesno(title, tr(32168))
         progress = self.progress()
@@ -253,14 +256,16 @@ class ReadOnlyReview:
             result = folder_health(root, self.io, progress.iscanceled,
                                    lambda n, total: progress.update(min(99, 100 * n // total),
                                                                     tr(32169).format(n, total)),
-                                   hints=hints)
+                                   hints=hints, recursive=scope == 0)
         finally:
             progress.close()
         root_label = shown(root.path)
         state = tr(STATES[result["state"]])
         visited, complete, used, budget, depth = result["scan_counts"]
         counts = tr(32344).format(state, visited, complete, result["counts"][0])
-        body = [root_label, counts, tr(32347).format(used, budget, depth)]
+        selected_scope = tr(32357 if result["recursive"] else 32358)
+        roles = tr(32359).format(*(result["roles"][role] for role in ART_ROLES))
+        body = [root_label, counts, selected_scope, roles, tr(32347).format(used, budget, depth)]
         if result["state"] != "complete":
             body.append(tr(32171))
         if result["root_art_size"] is not None:
@@ -287,5 +292,16 @@ class ReadOnlyReview:
                 body += [f"{size:,} B · {plain(path)}" for size, path in result["sidecars"][kind]]
             body.append(tr(32179))
         body.append(tr(32348))
+        def folder_detail(folder):
+            reasons = tr(REASONS[folder.reason]) if folder.reason else ""
+            return "\n".join(filter(None, (
+                plain(folder.label),
+                f"{tr(STATES[folder.state])} · {tr(32361).format(folder.media)}",
+                tr(32359).format(*(folder.roles[role] for role in ART_ROLES)),
+                reasons,
+            )))
+
         from health_window import browse
-        browse(title, root_label, counts, result, "\n".join(body), self.dialog, tr, self.io)
+        browse(title, root_label, f"{counts} · {selected_scope}", result, "\n".join(body),
+               self.dialog, tr, self.io, roles=roles, folder_detail=folder_detail,
+               export=lambda: export_report(root, result))
