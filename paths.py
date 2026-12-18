@@ -36,6 +36,8 @@ def report_path(value):
     if not isinstance(value, str) or not value:
         return None
     uri = value.lstrip()
+    if uri == value and _WINDOWS and _ABSOLUTE_DRIVE.fullmatch(value):
+        return value
     if not _URI.match(uri):
         return value
     try:

@@ -8,8 +8,9 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 import xbmcvfs
 
 from file_views import AVAILABLE, MISSING, NONFILE, UNVERIFIED, file_path, file_status
-from folder_inspection import Entry, InspectionError, network_name
+from folder_inspection import Entry, InspectionError, folder_path, network_name
 from full_scan import VIDEO, DirectoryLimit, UnverifiedDirectory
+from paths import scan_path_identity
 import windows_inspection
 
 NETWORK = {"smb", "nfs"}
@@ -57,7 +58,14 @@ def _scheme(path):
 
 def _check(path):
     try:
-        s = _scheme(path)
+        # A Windows drive-root alias can look like a Kodi URI. Validate the
+        # canonical absolute spelling here, but leave the caller's I/O path intact.
+        key = scan_path_identity(path)
+        if key != path and "://" in path:
+            folder_path(key)
+            s = ""
+        else:
+            s = _scheme(path)
         parsed = urlsplit(path) if s else None
         if s not in NETWORK and s:
             raise OSError("unsupported source")

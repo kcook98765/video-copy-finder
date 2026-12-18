@@ -55,7 +55,7 @@ def read_movies(rpc, cancelled=lambda: False, page_size=250, *, review_paths=Non
             parsed = file_path(identity)
             key = sha256(identity.encode("utf-8", "surrogatepass")).hexdigest() if parsed else ""
             core = {k: row[k] for k in DETAILS if k in row}
-            core.update(id=movie_id,path=key,display_path=safe_name,source_type=source_type(path))
+            core.update(id=movie_id,path=key,display_path=safe_name,source_type=source_type(identity))
             if parsed:
                 name = library_filename_title(parsed.parts[-1], row.get("year"))
                 if name:
