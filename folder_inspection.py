@@ -178,12 +178,14 @@ class Snapshot:
     stamp: tuple = ()
 
 
-def stable_folder(path, io, limit, check=lambda: None, *, expected=None):
+def stable_folder(path, io, limit, check=lambda: None, *, expected=None, ancestor_limit=None):
     """Compare two bounded snapshots. Retain observations separately from status."""
     first = ()
     try:
         check()
         guard = {"expected": expected} if expected is not None else {}
+        if ancestor_limit is not None:
+            guard["ancestor_limit"] = ancestor_limit
         stamp, first, reason = io.inspect(path, limit, check, **guard)
         check()
         if reason and reason != "visibility":
@@ -334,7 +336,8 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
                 warnings.append((label, "depth"))
                 continue
             visited += 1
-            snapshot = stable_folder(path, io, remaining, check, expected=expected)
+            snapshot = stable_folder(path, io, remaining, check, expected=expected,
+                                     ancestor_limit=HEALTH_LIMIT if path.windows else None)
             remaining -= len(snapshot.entries)
             if snapshot.state == "complete":
                 complete += 1
@@ -393,7 +396,8 @@ def folder_health(root, io, cancelled=lambda: False, update=lambda *_: None, *,
             "sidecars": {kind: sorted(items, reverse=True)[:TOP] if state == "complete" else []
                          for kind, items in sidecars.items()},
             "sidecar_counts": {kind: len(items) if state == "complete" else 0 for kind, items in sidecars.items()},
-            "warnings": warnings[:TOP], "warning_count": len(warnings)}
+            "warnings": warnings[:TOP], "warning_count": len(warnings),
+            "warning_summary": dict(Counter(reason for _, reason in warnings))}
 
 
 def artwork_over(result, minimum_mb):

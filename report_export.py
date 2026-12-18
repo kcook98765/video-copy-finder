@@ -36,6 +36,12 @@ HEALTH_WARNINGS = {
     "empty_network": "Empty VFS response could not be verified",
     "ambiguous": "Directory listing contained ambiguous names",
     "visibility": "Visibility of hidden entries unverified",
+    "windows_ancestor_limit": "Windows parent folder verification limit reached",
+    "windows_name": "Windows name missing, changed or ambiguous",
+    "windows_unsafe": "Windows reparse point, placeholder or unsafe entry",
+    "windows_identity": "Windows folder or file identity unverified",
+    "windows_metadata": "Windows entry metadata unverified",
+    "windows_handle": "Windows metadata handle unavailable",
 }
 VERSIONS = re.compile(r"^([0-9]{1,2}\.[0-9]{1,2}(?:\.[0-9]{1,3})?)(?=$|[ +\-])")
 SOURCE_NAMES = {"local": "Local", "smb": "SMB", "nfs": "NFS", "other": "Other/unknown"}
@@ -101,7 +107,10 @@ def make_report(mode, data, *, sources=(), versions=("", ""), match=None, entrie
     if not quick:
         labels = HEALTH_WARNINGS if health else WARNINGS
         codes = (code for _, code in data["warnings"]) if health else data.get("warning_codes", ())
-        warnings = Counter(code for code in codes if isinstance(code, str) and code in labels)
+        summary = data.get("warning_summary") if health else None
+        warnings = ({code: _count(summary[code]) for code in labels if code in summary}
+                    if isinstance(summary, dict) else
+                    Counter(code for code in codes if isinstance(code, str) and code in labels))
         lines.extend(f"- {labels[code]}: {count:,}" for code, count in sorted(warnings.items()))
         omitted = max(0, _count(data.get("warning_count")) - sum(warnings.values()))
         if omitted:

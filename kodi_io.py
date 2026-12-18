@@ -124,10 +124,11 @@ class KodiIO:
         with _local_directory(path) as (_, ancestry):
             return ancestry
 
-    def inspect(self, path, limit, check, *, expected=None):
+    def inspect(self, path, limit, check, *, expected=None, ancestor_limit=None):
         """Return a bounded metadata snapshot and a fixed stopping reason."""
         if path.windows and os.name == "nt":
-            return windows_inspection.inspect(path, limit, check, expected)
+            options = {} if ancestor_limit is None else {"ancestor_limit": ancestor_limit}
+            return windows_inspection.inspect(path, limit, check, expected, **options)
         entries = []
         reason = ""
         if not path.remote:

@@ -198,6 +198,38 @@ class WindowsInspection(unittest.TestCase):
             tree.nodes.update({tree.base + f"File-{i}": metadata(100 + i) for i in range(PREVIEW_LIMIT)})
             self.assertEqual(stable_folder(folder_path(root), io, 5).reason, "windows_ancestor_limit")
 
+    def test_health_crosses_preview_ancestry_limit_without_relisting_parent(self):
+        for n in (PREVIEW_LIMIT, PREVIEW_LIMIT + 1, 308):
+            tree = WindowsTree()
+            root = r"C:\Movies"
+            tree.nodes[root] = metadata(2, directory=True)
+            for i in range(n):
+                folder = root + "\\Title%03d" % i
+                tree.nodes[folder] = metadata(3 + i * 2, directory=True)
+                tree.nodes[folder + r"\poster.jpg"] = metadata(4 + i * 2, size=12)
+            with self.subTest(n=n), tree.use() as io:
+                result = folder_health(folder_path(root), io)
+                self.assertEqual(result["state"], "complete")
+                self.assertEqual(result["scan_counts"][:2], (n + 1, n + 1))
+                self.assertEqual(result["roles"]["poster"], n)
+                self.assertEqual(tree.calls.count(("scandir", root)), 2)
+                child = folder_health(folder_path(folder), io, recursive=False)
+                self.assertEqual(child["roles"]["poster"], 1)
+
+    def test_health_guard_detects_replaced_directory_before_listing_it(self):
+        tree = WindowsTree()
+        root, child = r"C:\Movies", r"C:\Movies\Title"
+        tree.nodes[root] = metadata(2, directory=True)
+        tree.nodes[child] = metadata(3, directory=True)
+
+        def update(*_):
+            if tree.calls.count(("scandir", root)) == 2:
+                tree.nodes[child] = metadata(4, directory=True)
+        with tree.use() as io:
+            result = folder_health(folder_path(root), io, update=update)
+        self.assertEqual(result["warning_summary"], {"changed": 1})
+        self.assertNotIn(("scandir", child), tree.calls)
+
     def test_windows_path_parser_rejects_alias_syntax_and_excess_utf16_units(self):
         for raw in (r"C:Movie", r"\\?\C:\Media", r"\\.\C:\Media", r"\\server", r"\\server\..\file",
                     r"\\server\share.\file", r"\\server@SSL\DavWWWRoot\file", r"\\server\pipe\test",

@@ -63,14 +63,14 @@ def _stamp(path, listing_info=None):
     return stamp
 
 
-def _listed_component(parent, name, check):
+def _listed_component(parent, name, check, limit=PREVIEW_LIMIT):
     """Locate a single spelled component in a bounded parent listing."""
     listed = None
     folded = name.casefold()
     with os.scandir(parent.path) as listing:
         for index, item in enumerate(listing):
             check()
-            if index == PREVIEW_LIMIT:
+            if index == limit:
                 raise InspectionError("windows_ancestor_limit")
             if item.name.casefold() != folded:
                 continue
@@ -83,7 +83,7 @@ def _listed_component(parent, name, check):
     return listed
 
 
-def _ancestry(path, check):
+def _ancestry(path, check, limit=PREVIEW_LIMIT):
     current = folder_path(path.base)
     check()
     root = _stamp(current)
@@ -93,7 +93,7 @@ def _ancestry(path, check):
     ids = {root[1:3]}
     for name in path.parts:
         check()
-        listed = _listed_component(current, name, check)
+        listed = _listed_component(current, name, check, limit)
         current = current.child(name)
         stamp = _stamp(current, listed)
         if stamp[3] != stat.S_IFDIR:
@@ -112,8 +112,29 @@ def ancestry(path, check):
     return tuple(stamp[1:3] for stamp in before)
 
 
-def inspect(path, limit, check, expected=None):
-    before = _ancestry(path, check)
+def _recheck_ancestry(path, expected, check):
+    """Revalidate the exact names and stamps obtained from complete parent snapshots."""
+    current = folder_path(path.base)
+    if len(expected) != len(path.parts) + 1:
+        raise InspectionError("changed")
+    for index, stamp in enumerate(expected):
+        check()
+        if index:
+            current = current.child(path.parts[index - 1])
+        # Each name was already checked for ambiguity in its stable parent listing.
+        # Compare parent stamps before descending; directory changes invalidate the guard.
+        if stamp[3] != stat.S_IFDIR or _stamp(current) != stamp:
+            raise InspectionError("changed")
+    return expected
+
+
+def inspect(path, limit, check, expected=None, *, ancestor_limit=PREVIEW_LIMIT):
+    def read_ancestry():
+        if expected is not None and ancestor_limit != PREVIEW_LIMIT:
+            return _recheck_ancestry(path, expected, check)
+        return _ancestry(path, check, ancestor_limit)
+
+    before = read_ancestry()
     if expected is not None and expected != before:
         raise InspectionError("changed")
     entries, names = [], set()
@@ -142,7 +163,7 @@ def inspect(path, limit, check, expected=None):
                     raise InspectionError("windows_identity")
                 identities[identity] = kind  # Multiple regular-file names may be hard links.
                 entries.append(Entry(item.name, item.name, kind, stamp))
-        if before != _ancestry(path, check):
+        if before != read_ancestry():
             reason = "changed"
     except InterruptedError:
         raise
