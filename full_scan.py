@@ -3,7 +3,7 @@ from collections import defaultdict
 from hashlib import sha256
 from pathlib import PurePosixPath
 
-from paths import display_path, is_extras_folder as _extras_folder
+from paths import display_path, is_extras_folder as _extras_folder, scan_path_identity
 from filename_hints import find_hints
 
 VIDEO = frozenset({".mkv", ".mp4", ".m4v", ".avi", ".mov", ".ts", ".m2ts",
@@ -38,8 +38,11 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
     found = 0
     hashed = 0
     read_bytes = 0
-    roots = tuple(dict.fromkeys(roots))
-    selected_roots = set(roots)
+    root_paths = {}
+    for path in roots:
+        root_paths.setdefault(scan_path_identity(path), path)
+    roots = tuple(root_paths.values())
+    selected_roots = set(root_paths)
     todo = [(root, 0, True) for root in reversed(roots[:max_entries])]
 
     def warn(path, reason):
@@ -60,9 +63,10 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
         while todo:
             check()
             path, depth, directory = todo.pop()
-            if path in seen:
+            identity = scan_path_identity(path)
+            if identity in seen:
                 continue
-            seen.add(path)
+            seen.add(identity)
             visited += 1
             if visited == 1 or visited % 32 == 0:
                 update("inventory", visited, 0)
@@ -89,7 +93,7 @@ def scan_files(roots, io, cancelled=lambda: False, update=lambda *_: None,
                     continue
                 todo.extend((f, depth, False) for f in reversed(sorted(files)))
                 for d in reversed(sorted(dirs)):
-                    if skip_extras and d not in selected_roots and _extras_folder(d):
+                    if skip_extras and scan_path_identity(d) not in selected_roots and _extras_folder(d):
                         extras_skipped.add(d)
                         continue
                     todo.append((d, depth + 1, True))

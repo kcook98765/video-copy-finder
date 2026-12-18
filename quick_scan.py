@@ -3,7 +3,7 @@ from hashlib import sha256
 
 from file_views import artwork_refs, file_path
 from filename_hints import library_filename_title
-from paths import display_path, is_in_extras
+from paths import display_path, is_in_extras, scan_path_identity
 from report_export import source_type
 
 FIELDS = ("file", "title", "year", "uniqueid", "playcount", "runtime", "streamdetails", "art", "thumbnail")
@@ -51,8 +51,9 @@ def read_movies(rpc, cancelled=lambda: False, page_size=250, *, review_paths=Non
                     review_art[movie_id] = refs
             # The exact internal key and redacted display path are deliberately separate.
             safe_name = display_path(path)
-            parsed = file_path(path)
-            key = sha256(path.encode("utf-8", "surrogatepass")).hexdigest() if parsed else ""
+            identity = scan_path_identity(path)
+            parsed = file_path(identity)
+            key = sha256(identity.encode("utf-8", "surrogatepass")).hexdigest() if parsed else ""
             core = {k: row[k] for k in DETAILS if k in row}
             core.update(id=movie_id,path=key,display_path=safe_name,source_type=source_type(path))
             if parsed:

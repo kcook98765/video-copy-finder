@@ -1,10 +1,30 @@
 """Redact display paths without changing the URI used for an authorized read."""
+import os
 import re
 from ntpath import splitdrive
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 _URI = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
 _BRACKETS = str.maketrans({"[": "［", "]": "］"})
+
+
+_WINDOWS = os.name == "nt"
+_ABSOLUTE_DRIVE = re.compile(r"^([A-Za-z]:)[/\\]+(.+)$")
+
+
+def scan_path_identity(path):
+    """Key Windows drive separator aliases without widening paths authorized for I/O."""
+    if not _WINDOWS or not isinstance(path, str):
+        return path
+    match = _ABSOLUTE_DRIVE.fullmatch(path)
+    if match:
+        drive, tail = match.groups()
+        # Keep the spelling/case of components, including on case-sensitive NTFS.
+        # Device paths, UNC, Kodi URLs and non-drive paths are never rewritten.
+        return drive.upper() + "\\" + tail.replace("/", "\\")
+    if re.fullmatch(r"[A-Za-z]:[/\\]+", path):
+        return path[:2].upper() + "\\"
+    return path
 
 
 def plain(value):
